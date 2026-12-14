@@ -241,25 +241,28 @@ class Profile extends ChangeNotifier {
       };
 
   void applyJson(Map<String, Object?> j) {
-    coins = (j['coins'] as num?)?.toInt() ?? 0;
-    gems = (j['gems'] as num?)?.toInt() ?? 0;
-    level = (j['level'] as num?)?.toInt() ?? 1;
-    bestLevel = (j['bestLevel'] as num?)?.toInt() ?? 1;
-    weaponTrack = (j['weaponTrack'] as num?)?.toInt() ?? 0;
-    wallTrack = (j['wallTrack'] as num?)?.toInt() ?? 0;
-    turretTrack = (j['turretTrack'] as num?)?.toInt() ?? 0;
-    skin = (j['skin'] as num?)?.toInt() ?? 0;
-    ownedSkins = ((j['ownedSkins'] as List?) ?? [0]).map((e) => (e as num).toInt()).toList();
+    int nonNegative(Object? v) => ((v as num?)?.toInt() ?? 0).clamp(0, 1 << 52);
+    coins = nonNegative(j['coins']);
+    gems = nonNegative(j['gems']);
+    level = nonNegative(j['level']).clamp(1, 1 << 30).toInt();
+    bestLevel = nonNegative(j['bestLevel']).clamp(1, 1 << 30).toInt();
+    weaponTrack = nonNegative(j['weaponTrack']);
+    wallTrack = nonNegative(j['wallTrack']);
+    turretTrack = nonNegative(j['turretTrack']);
+    skin = nonNegative(j['skin']);
+    ownedSkins = ((j['ownedSkins'] as List?) ?? [0]).map((e) => ((e as num).toInt()).clamp(0, kSkins.length - 1).toInt()).toList();
+    if (ownedSkins.isEmpty) ownedSkins = [0];
     sound = j['sound'] as bool? ?? true;
     music = j['music'] as bool? ?? true;
     haptics = j['haptics'] as bool? ?? true;
     tutorialDone = j['tutorialDone'] as bool? ?? false;
-    dailyStreak = (j['dailyStreak'] as num?)?.toInt() ?? 0;
+    dailyStreak = nonNegative(j['dailyStreak']);
     dailyLastDay = j['dailyLastDay'] as String? ?? '';
-    wheelFreeAt = (j['wheelFreeAt'] as num?)?.toInt() ?? 0;
-    lastSeen = (j['lastSeen'] as num?)?.toInt() ?? 0;
-    totalKills = (j['totalKills'] as num?)?.toInt() ?? 0;
-    wins = (j['wins'] as num?)?.toInt() ?? 0;
+    wheelFreeAt = nonNegative(j['wheelFreeAt']);
+    lastSeen = nonNegative(j['lastSeen']);
+    totalKills = nonNegative(j['totalKills']);
+    wins = nonNegative(j['wins']);
+    if (skin >= kSkins.length || !ownedSkins.contains(skin)) skin = ownedSkins.first;
   }
 
   Future<void> load() async {
