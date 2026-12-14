@@ -177,6 +177,15 @@ void drawGround(Canvas c, AreaTheme th, double hz, double h) {
     final y = hz + math.pow(f, 1.7) * (h - hz);
     c.drawLine(Offset(0, y), Offset(kWidth, y), line..color = th.fog.withValues(alpha: 0.08));
   }
+  // light pooling near the wall, then a soft vignette toward the edges
+  c.drawOval(
+    Rect.fromCenter(center: Offset(kWidth / 2, kWallY - 40), width: 360, height: 180),
+    Paint()..shader = Gradient.radial(Offset(kWidth / 2, kWallY - 40), 180, [const Color(0x18FFFFFF), const Color(0x00FFFFFF)]),
+  );
+  c.drawRect(
+    Rect.fromLTWH(0, hz, kWidth, h - hz),
+    Paint()..shader = Gradient.radial(Offset(kWidth / 2, h * 0.8), kWidth * 0.85, [const Color(0x00000000), const Color(0x66000000)]),
+  );
 }
 
 // ---------- weather ----------
@@ -231,51 +240,95 @@ void drawZombie(Canvas c, Zombie z, double scale, double t) {
   c.save();
   c.translate(z.x, z.y);
   c.scale(scale);
-  final walk = math.sin(z.wob) * 0.5;
+  final r = z.r;
+  final walk = math.sin(z.wob);
   final bodyH = z.body == 'fat' ? 0.9 : (z.body == 'tall' ? 1.25 : 1.0);
   final hover = z.fly ? -8 + math.sin(t * 3 + z.wob) * 2 : 0.0;
+  final skinCol = z.hitFlash > 0 ? const Color(0xFFFFFFFF) : z.skin;
+  final shade = Color.lerp(skinCol, const Color(0xFF000000), 0.35)!;
+  final light = Color.lerp(skinCol, const Color(0xFFFFFFFF), 0.25)!;
+  final clothShade = Color.lerp(z.cloth, const Color(0xFF000000), 0.35)!;
+  final outline = Paint()
+    ..color = const Color(0xCC0A0A12)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = math.max(1.2, r * 0.07);
 
-  // shadow
-  c.drawOval(Rect.fromCenter(center: Offset(0, z.r * 0.15), width: z.r * 1.5, height: z.r * 0.5), Paint()..color = const Color(0x55000000));
+  // soft contact shadow
+  c.drawOval(
+    Rect.fromCenter(center: Offset(0, r * 0.12), width: r * 1.7, height: r * 0.55),
+    Paint()..color = const Color(0x66000000),
+  );
 
   c.translate(0, hover);
-  final skin = Paint()..color = z.hitFlash > 0 ? const Color(0xFFFFFFFF) : z.skin;
-  final cloth = Paint()..color = z.cloth;
-  final r = z.r;
 
   if (z.fly) {
-    // tattered floating body
-    final path = Path()
-      ..moveTo(-r * 0.6, -r * 2.4 * bodyH)
-      ..quadraticBezierTo(-r * 0.9, -r, -r * 0.4 + math.sin(z.wob) * 2, 0)
-      ..lineTo(0, -r * 0.4)
-      ..lineTo(r * 0.3, 0)
-      ..quadraticBezierTo(r * 0.9, -r, r * 0.6, -r * 2.4 * bodyH)
+    // tattered floating body with trailing wisps
+    final body = Path()
+      ..moveTo(-r * 0.62, -r * 2.3 * bodyH)
+      ..quadraticBezierTo(-r * 1.0, -r * 1.0, -r * 0.45 + walk * 2, r * 0.1)
+      ..lineTo(-r * 0.15, -r * 0.3)
+      ..lineTo(r * 0.05, r * 0.05)
+      ..lineTo(r * 0.35, -r * 0.3)
+      ..quadraticBezierTo(r * 0.95, -r * 1.0, r * 0.62, -r * 2.3 * bodyH)
       ..close();
-    c.drawPath(path, cloth);
-    c.drawCircle(Offset(0, -r * 2.6 * bodyH), r * 0.55, skin);
-    _eyes(c, 0, -r * 2.65 * bodyH, r * 0.55);
-  } else {
-    // legs
-    final legSwing = z.body == 'crawler' ? 0.0 : walk * r * 0.5;
-    c.drawRect(Rect.fromLTWH(-r * 0.35 + legSwing, -r * 0.7, r * 0.28, r * 0.8), cloth);
-    c.drawRect(Rect.fromLTWH(r * 0.08 - legSwing, -r * 0.7, r * 0.28, r * 0.8), cloth);
-    // body
-    final bodyRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(-r * 0.55, -r * 2.1 * bodyH, r * 1.1, r * 1.45 * bodyH),
+    c.drawPath(body, Paint()..color = z.cloth.withValues(alpha: 0.92));
+    c.drawPath(body, outline);
+    final armPaint = Paint()
+      ..color = skinCol
+      ..strokeWidth = r * 0.2
+      ..strokeCap = StrokeCap.round;
+    c.drawLine(Offset(-r * 0.5, -r * 1.6 * bodyH), Offset(-r * 1.0, -r * 1.2 * bodyH + walk * 3), armPaint);
+    c.drawLine(Offset(r * 0.5, -r * 1.6 * bodyH), Offset(r * 1.0, -r * 1.2 * bodyH - walk * 3), armPaint);
+    _head(c, r, -r * 2.5 * bodyH, skinCol, shade, light, outline);
+  } else if (z.body == 'crawler') {
+    c.translate(0, r * 0.35);
+    // dragging lower body
+    c.drawOval(
+      Rect.fromCenter(center: Offset(0, -r * 0.25), width: r * 1.1, height: r * 0.6),
+      Paint()..color = z.cloth,
+    );
+    final torso = RRect.fromRectAndRadius(
+      Rect.fromLTWH(-r * 0.55, -r * 1.7, r * 1.1, r * 1.45),
       Radius.circular(r * 0.3),
     );
-    c.drawRRect(bodyRect, cloth);
-    // arms reaching forward
-    c.drawRect(Rect.fromLTWH(-r * 0.95, -r * 1.9 * bodyH + walk * 2, r * 0.45, r * 0.22), skin);
-    c.drawRect(Rect.fromLTWH(r * 0.5, -r * 1.9 * bodyH - walk * 2, r * 0.45, r * 0.22), skin);
-    // head
-    final headY = -r * 2.4 * bodyH;
-    c.drawCircle(Offset(0, headY), r * 0.55, skin);
-    _eyes(c, 0, headY - r * 0.05, r * 0.55);
-    // mouth
-    c.drawRect(Rect.fromLTWH(-r * 0.2, headY + r * 0.25, r * 0.4, r * 0.1), Paint()..color = const Color(0xFF3A0A0A));
-    _accessory(c, z, r, headY, bodyH);
+    c.drawRRect(torso, Paint()..color = z.cloth);
+    c.drawRRect(torso, outline);
+    _limb(c, Offset(-r * 0.4, -r * 1.35), Offset(-r * 1.0, -r * 0.55 + walk * 4), skinCol, r * 0.16, handCol: light);
+    _limb(c, Offset(r * 0.4, -r * 1.35), Offset(r * 1.0, -r * 0.55 - walk * 4), skinCol, r * 0.16, handCol: light);
+    _head(c, r, -r * 2.0, skinCol, shade, light, outline);
+    _accessory(c, z, r, -r * 2.0, bodyH);
+  } else {
+    // legs swinging with the walk cycle
+    final swing = walk * r * 0.45;
+    _limb(c, Offset(-r * 0.25, -r * 0.75), Offset(-r * 0.3 + swing, 0), z.cloth, r * 0.2, footCol: clothShade);
+    _limb(c, Offset(r * 0.2, -r * 0.75), Offset(r * 0.28 - swing, 0), z.cloth, r * 0.2, footCol: clothShade);
+
+    // torso with a tattered hem
+    final torsoTop = -r * 2.05 * bodyH;
+    final torsoBot = -r * 0.55;
+    final torso = Path()
+      ..moveTo(-r * 0.55, torsoTop + r * 0.25)
+      ..quadraticBezierTo(-r * 0.62, torsoTop, 0, torsoTop)
+      ..quadraticBezierTo(r * 0.62, torsoTop, r * 0.55, torsoTop + r * 0.25)
+      ..lineTo(r * 0.5, torsoBot)
+      ..lineTo(r * 0.25, torsoBot - r * 0.18)
+      ..lineTo(0, torsoBot)
+      ..lineTo(-r * 0.25, torsoBot - r * 0.18)
+      ..lineTo(-r * 0.5, torsoBot)
+      ..close();
+    c.drawPath(torso, Paint()..color = z.cloth);
+    c.drawOval(
+      Rect.fromCenter(center: Offset(r * 0.05, (torsoTop + torsoBot) / 2), width: r * 0.7, height: r * 0.9),
+      Paint()..color = clothShade.withValues(alpha: 0.5),
+    );
+    c.drawPath(torso, outline);
+
+    // arms reaching for the wall
+    _limb(c, Offset(-r * 0.5, torsoTop + r * 0.35), Offset(-r * 1.05, torsoTop + r * 0.15 + walk * 3), skinCol, r * 0.16, handCol: light);
+    _limb(c, Offset(r * 0.5, torsoTop + r * 0.35), Offset(r * 1.05, torsoTop + r * 0.15 - walk * 3), skinCol, r * 0.16, handCol: light);
+
+    _head(c, r, -r * 2.35 * bodyH, skinCol, shade, light, outline);
+    _accessory(c, z, r, -r * 2.35 * bodyH, bodyH);
   }
 
   if (z.phase) {
@@ -284,13 +337,77 @@ void drawZombie(Canvas c, Zombie z, double scale, double t) {
   if (z.slow > 0) {
     c.drawCircle(Offset.zero, r * 2.4, Paint()..color = const Color(0x334CC9F0));
   }
+  if (z.invulnT > 0) {
+    c.drawCircle(Offset(0, -r * 1.3), r * 1.9, Paint()..color = const Color(0x33DDE5FF));
+  }
   c.restore();
 }
 
-void _eyes(Canvas c, double x, double y, double r) {
-  final glow = Paint()..color = const Color(0xFFFF2D2D);
-  c.drawCircle(Offset(x - r * 0.25, y), r * 0.13, glow);
-  c.drawCircle(Offset(x + r * 0.25, y), r * 0.13, glow);
+void _limb(Canvas c, Offset from, Offset to, Color col, double w, {Color? handCol, Color? footCol}) {
+  final mid = Offset((from.dx + to.dx) / 2 + (to.dy - from.dy) * 0.15, (from.dy + to.dy) / 2 - w * 0.2);
+  final path = Path()
+    ..moveTo(from.dx, from.dy)
+    ..quadraticBezierTo(mid.dx, mid.dy, to.dx, to.dy);
+  c.drawPath(
+    path,
+    Paint()
+      ..color = const Color(0xCC0A0A12)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w + 2
+      ..strokeCap = StrokeCap.round,
+  );
+  c.drawPath(
+    path,
+    Paint()
+      ..color = col
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w
+      ..strokeCap = StrokeCap.round,
+  );
+  if (handCol != null) {
+    c.drawCircle(to, w * 0.9, Paint()..color = handCol);
+    c.drawCircle(to, w * 0.9, Paint()..color = const Color(0xCC0A0A12)..style = PaintingStyle.stroke..strokeWidth = 1);
+  }
+  if (footCol != null) {
+    c.drawOval(
+      Rect.fromCenter(center: Offset(to.dx + w * 0.3, to.dy - w * 0.3), width: w * 1.6, height: w * 0.9),
+      Paint()..color = footCol,
+    );
+  }
+}
+
+void _head(Canvas c, double r, double headY, Color skin, Color shade, Color light, Paint outline) {
+  final hr = r * 0.58;
+  // jaw
+  final jaw = Path()
+    ..moveTo(-hr * 0.55, headY + hr * 0.35)
+    ..lineTo(-hr * 0.35, headY + hr * 1.05)
+    ..lineTo(hr * 0.35, headY + hr * 1.05)
+    ..lineTo(hr * 0.55, headY + hr * 0.35)
+    ..close();
+  c.drawPath(jaw, Paint()..color = shade);
+  // skull with a soft highlight
+  c.drawCircle(Offset(0, headY), hr, Paint()..color = skin);
+  c.drawArc(
+    Rect.fromCircle(center: Offset(-hr * 0.2, headY - hr * 0.2), radius: hr * 0.7),
+    math.pi * 0.9,
+    math.pi * 0.9,
+    true,
+    Paint()..color = light.withValues(alpha: 0.35),
+  );
+  c.drawCircle(Offset(0, headY), hr, outline);
+  // glowing eyes
+  final glow = Paint()..color = const Color(0x44FF2D2D);
+  c.drawCircle(Offset(-hr * 0.3, headY - hr * 0.1), hr * 0.3, glow);
+  c.drawCircle(Offset(hr * 0.3, headY - hr * 0.1), hr * 0.3, glow);
+  final eye = Paint()..color = const Color(0xFFFF2D2D);
+  c.drawCircle(Offset(-hr * 0.3, headY - hr * 0.1), hr * 0.14, eye);
+  c.drawCircle(Offset(hr * 0.3, headY - hr * 0.1), hr * 0.14, eye);
+  // teeth
+  final teeth = Paint()..color = const Color(0xFFE8E2D0);
+  for (var i = -1; i <= 1; i++) {
+    c.drawRect(Rect.fromLTWH(i * hr * 0.28 - hr * 0.09, headY + hr * 0.45, hr * 0.18, hr * 0.3), teeth);
+  }
 }
 
 void _accessory(Canvas c, Zombie z, double r, double headY, double bodyH) {
@@ -375,12 +492,20 @@ void drawSoldier(Canvas c, double x, double y, Profile profile, double t, {bool 
   c.drawCircle(const Offset(0, -40), 7, Paint()..color = const Color(0xFFC6A27E));
   // helmet
   c.drawArc(Rect.fromCircle(center: const Offset(0, -41), radius: 8), math.pi, math.pi, true, bodyPaint);
-  // gun pointing up
-  c.drawRect(const Rect.fromLTWH(-1.5, -58, 3, 20), Paint()..color = const Color(0xFF343A40));
-  c.drawRect(const Rect.fromLTWH(-2.5, -44, 5, 6), trimPaint);
-  // muzzle glow
-  if (math.sin(t * 20) > 0.6) {
-    c.drawCircle(const Offset(0, -59), 3, Paint()..color = const Color(0xAAFFD60A));
+  // gun pointing up, with recoil and a muzzle flash
+  final firing = math.sin(t * 20) > 0.6;
+  final recoil = firing ? 2.0 : 0.0;
+  c.drawRect(Rect.fromLTWH(-1.5, -58 + recoil, 3, 20), Paint()..color = const Color(0xFF343A40));
+  c.drawRect(Rect.fromLTWH(-2.5, -44 + recoil, 5, 6), trimPaint);
+  if (firing) {
+    c.drawCircle(Offset(0, -60 + recoil), 5, Paint()..color = const Color(0x55FFD60A));
+    final flash = Path()
+      ..moveTo(0, -64 + recoil)
+      ..lineTo(-4, -58 + recoil)
+      ..lineTo(0, -53 + recoil)
+      ..lineTo(4, -58 + recoil)
+      ..close();
+    c.drawPath(flash, Paint()..color = const Color(0xCCFFD60A));
   }
   c.restore();
 }

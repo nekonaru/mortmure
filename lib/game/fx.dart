@@ -42,6 +42,7 @@ class PopText {
   final String text;
   final Color color;
   final double size;
+  final double rot = rand(-0.12, 0.12);
   static const double life = 0.9;
   bool get dead => age >= life;
 }
@@ -172,8 +173,15 @@ class FxSystem {
   void drawTexts(Canvas c, TextPainter Function(String, Color, double) make) {
     for (final t in texts) {
       final a = (1 - t.age / PopText.life).clamp(0.0, 1.0);
+      // overshoot pop: quick grow, then settle back to normal size
+      final pop = t.age < 0.12 ? 0.6 + t.age / 0.12 * 0.55 : 1.15 - math.min(0.15, (t.age - 0.12) * 0.8);
       final tp = make(t.text, t.color.withValues(alpha: a), t.size);
-      tp.paint(c, Offset(t.x - tp.width / 2, t.y - tp.height / 2));
+      c.save();
+      c.translate(t.x, t.y);
+      c.rotate(t.rot);
+      c.scale(pop);
+      tp.paint(c, Offset(-tp.width / 2, -tp.height / 2));
+      c.restore();
     }
   }
 

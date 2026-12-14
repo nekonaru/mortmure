@@ -417,6 +417,18 @@ class _BattlePainter extends CustomPainter {
   }
 
   void _drawShot(Canvas canvas, Shot s) {
+    // motion trail
+    final len = math.sqrt(s.vx * s.vx + s.vy * s.vy);
+    if (len > 1) {
+      final dx = s.vx / len, dy = s.vy / len;
+      for (var i = 1; i <= 3; i++) {
+        canvas.drawCircle(
+          Offset(s.x - dx * i * 5, s.y - dy * i * 5),
+          math.max(1, s.radius * (1 - i * 0.22)),
+          Paint()..color = s.color.withValues(alpha: 0.3 / i),
+        );
+      }
+    }
     final paint = Paint()..color = s.color;
     switch (s.kind) {
       case 'flame':
