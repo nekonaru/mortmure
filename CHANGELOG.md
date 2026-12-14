@@ -1,3 +1,19 @@
+## v1.2.0
+
+The look catches up with the game: hand-built zombie art, living scenery and stronger effects.
+
+### New features
+
+- **Rebuilt zombie art.** Every zombie now has an outlined silhouetted body, two-tone shading, swinging legs, reaching arms with hands, a jaw with teeth and glowing eyes, plus its helmet, cone, shield, bomb, horns, cape or crown.
+- **Boss auras.** Shielding bosses flash a visible shell, and slowed or phasing ones shimmer.
+
+### Improvements
+
+- **Living scenery.** A light pool near the wall, a soft vignette, and a weather layer per theme (rain, snow, embers, drifting leaves, fog, ash, spores, sparks).
+- **Stronger juice.** Pop texts overshoot and tilt as they appear, every projectile leaves a motion trail, and the soldier's gun recoils with a star-shaped muzzle flash.
+- **Chunkier wall.** The wall is taller, with a contact shadow and a rim light so it reads against the ground.
+- **Bigger zombies.** Zombies are drawn larger, closer to the original game's presence on screen.
+
 ## v1.1.0
 
 The horde gets tougher and the game deeper: new enemies, bosses, weather and player boosts.

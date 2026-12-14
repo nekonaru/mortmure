@@ -1,3 +1,19 @@
+## v1.2.0
+
+Tampilannya menyusul gamenya: seni zombie buatan sendiri, pemandangan hidup dan efek yang lebih kuat.
+
+### Fitur baru
+
+- **Seni zombie dibangun ulang.** Setiap zombie sekarang punya siluet ber-outline, shading dua nada, kaki melangkah, tangan menjulur dengan telapak, rahang bergigi dan mata menyala, plus helm, kerucut, perisai, bom, tanduk, jubah atau mahkotanya.
+- **Aura boss.** Boss yang memasang perisai berkedip jelas, dan yang memudar atau melambat ikut bersinar.
+
+### Peningkatan
+
+- **Pemandangan hidup.** Cahaya lembut di dekat tembok, vignette halus, dan lapisan cuaca per tema (hujan, salju, bara, daun beterbangan, kabut, abu, spora, percikan).
+- **Juice lebih kuat.** Pop text membesar melewati ukuran normal lalu miring saat muncul, setiap proyektil meninggalkan jejak gerak, dan senjata prajurit mundur dengan muzzle flash berbentuk bintang.
+- **Tembok lebih kokoh terlihat.** Tembok lebih tinggi, dengan bayangan kontak dan garis cahaya atas supaya terbaca di atas tanah.
+- **Zombie lebih besar.** Zombie digambar lebih besar, mendekati kehadiran visual game aslinya.
+
 ## v1.1.0
 
 Gerombolan jadi lebih kuat dan gamenya lebih dalam: musuh, boss, cuaca dan boost baru.
