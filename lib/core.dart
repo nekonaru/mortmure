@@ -8,7 +8,7 @@ const double kWidth = 400;
 const double kBaseHeight = 720;
 
 const double kWallY = 560;
-const double kWallH = 40;
+const double kWallH = 54;
 const double kPlayerY = kWallY + 118;
 const double kHorizonGap = 470; // horizon sits this far above the wall
 

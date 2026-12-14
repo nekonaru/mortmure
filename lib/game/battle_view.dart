@@ -351,7 +351,7 @@ class _BattlePainter extends CustomPainter {
       final vis = z.phase ? (0.55 + 0.45 * z.fade) : 1.0;
       canvas.save();
       if (vis < 1) canvas.saveLayer(Rect.fromLTWH(0, 0, kWidth, gameH), Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: vis));
-      drawZombie(canvas, z, p * (z.isBoss ? 1.0 : 1.15), time);
+      drawZombie(canvas, z, p * (z.isBoss ? 1.0 : 1.3), time);
       if (vis < 1) canvas.restore();
       canvas.restore();
     }

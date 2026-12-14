@@ -345,6 +345,8 @@ void drawWall(Canvas c, int tier, double hpFrac, double width, double h) {
   final y = kWallY - h;
   final rect = Rect.fromLTWH(x0, y, width, h);
   c.save();
+  // contact shadow so the wall stands off the ground
+  c.drawRect(Rect.fromLTWH(0, kWallY - 4, width, 22), Paint()..color = const Color(0x77000000));
   switch (wt.style) {
     case 0: // fence
       for (var i = 0; i < 10; i++) {
@@ -410,6 +412,8 @@ void drawWall(Canvas c, int tier, double hpFrac, double width, double h) {
       }
       c.drawRect(rect, glow..strokeWidth = 3);
   }
+  // top rim light
+  c.drawRect(Rect.fromLTWH(0, y, width, 2), Paint()..color = const Color(0x66FFFFFF));
   // damage overlay
   if (hpFrac < 0.99) {
     c.drawRect(
