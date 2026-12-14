@@ -160,6 +160,18 @@ class _StoreSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
+            ChunkyButton(
+              label: p.isVip ? 'VIP PASS ACTIVE' : 'VIP PASS 7 DAYS - 150 GEMS',
+              color: kGold,
+              enabled: !p.isVip && p.gems >= 150,
+              onTap: () => p.buyVip(7, 150),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'VIP: +50% coins from every zombie. Real subscriptions need a store account, so this build sells it for gems.',
+              style: TextStyle(color: Colors.white38, fontSize: 9),
+            ),
+            const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(color: kPanel2, borderRadius: BorderRadius.circular(10)),
@@ -198,16 +210,18 @@ class _WheelSheetState extends State<_WheelSheet> {
 
   Profile get p => widget.p;
 
-  void _spin() {
+  void _spin({bool ignoreCooldown = false, int? forced, int gemCost = kWheelCost}) {
     if (spinning) return;
-    final free = wheelReady(p);
-    if (!free && p.gems < kWheelCost) return;
-    if (!free) p.grantGems(-kWheelCost);
+    final free = wheelReady(p) && !ignoreCooldown && forced == null;
+    if (!free) {
+      if (p.gems < gemCost) return;
+      p.grantGems(-gemCost);
+    }
     setState(() {
       spinning = true;
       result = null;
     });
-    final prize = p.spinWheel();
+    final prize = p.spinWheel(forcedIndex: forced);
     final target = angle + math.pi * 2 * 3 + math.pi / 2 + math.Random().nextDouble() * math.pi;
     final t0 = angle;
     var t = 0.0;
@@ -266,6 +280,32 @@ class _WheelSheetState extends State<_WheelSheet> {
               onTap: _spin,
             ),
             const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: ChunkyButton(
+                    label: 'AD +1 SPIN',
+                    color: kGreen,
+                    height: 38,
+                    fontSize: 12,
+                    enabled: !spinning,
+                    onTap: () => _fakeAd(() => _spin(ignoreCooldown: true, gemCost: 0)),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: ChunkyButton(
+                    label: 'GOLDEN 10 GEMS',
+                    color: kGold,
+                    height: 38,
+                    fontSize: 12,
+                    enabled: !spinning && p.gems >= 10,
+                    onTap: () => _spin(forced: 3, gemCost: 10),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
             Text(
               free ? 'One free spin every 4 hours.' : 'Next free spin in ${_cooldownText(p)}.',
               style: const TextStyle(color: Colors.white38, fontSize: 10),
@@ -281,6 +321,29 @@ class _WheelSheetState extends State<_WheelSheet> {
     if (left <= 0) return 'now';
     final m = (left / 60000).ceil();
     return m >= 60 ? '${(m / 60).ceil()}h' : '${m}m';
+  }
+
+  void _fakeAd(VoidCallback onReward) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: kPanel,
+        title: const Text('REWARDED AD', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+        content: const Text(
+          'Ads are not connected in this build, so the reward is granted directly. Connect AdMob to show a real ad here.',
+          style: TextStyle(color: Colors.white70, fontSize: 12),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              onReward();
+            },
+            child: const Text('CLAIM REWARD'),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -531,15 +594,28 @@ class _LoreSheet extends StatelessWidget {
           const SizedBox(height: 6),
           for (var i = 0; i < kBosses.length; i++)
             Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Row(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.warning_rounded, size: 12, color: i <= area ~/ 10 ? kRed : Colors.white12),
-                  const SizedBox(width: 5),
-                  Text(
-                    i <= area ~/ 10 ? kBosses[i].name : '???',
-                    style: TextStyle(color: i <= area ~/ 10 ? Colors.white : Colors.white24, fontWeight: FontWeight.w800, fontSize: 11),
+                  Row(
+                    children: [
+                      Icon(Icons.warning_rounded, size: 12, color: i <= area ~/ 10 ? kRed : Colors.white12),
+                      const SizedBox(width: 5),
+                      Text(
+                        i <= area ~/ 10 ? kBosses[i].name : '???',
+                        style: TextStyle(color: i <= area ~/ 10 ? Colors.white : Colors.white24, fontWeight: FontWeight.w800, fontSize: 11),
+                      ),
+                    ],
                   ),
+                  if (i <= area ~/ 10)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 17, top: 1),
+                      child: Text(
+                        kBosses[i].moves.map((m) => kBossMoves[m]!.name).join(' / '),
+                        style: const TextStyle(color: Colors.white38, fontSize: 9),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -611,11 +687,52 @@ class _SettingsSheet extends StatelessWidget {
               },
             ),
             const SizedBox(height: 10),
-            const Text('MORTMURE v1.0.0', style: TextStyle(color: Colors.white38, fontSize: 10)),
+            GestureDetector(
+              onLongPress: () => _adminPanel(context),
+              child: const Text('MORTMURE v1.0.0', style: TextStyle(color: Colors.white38, fontSize: 10)),
+            ),
             const SizedBox(height: 2),
             const Text('Hold the line. Feed the wall.', style: TextStyle(color: Colors.white24, fontSize: 9)),
           ],
         ),
+      ),
+    );
+  }
+
+  void _adminPanel(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: kPanel,
+        title: const Text('ADMIN', style: TextStyle(color: Colors.white)),
+        content: const Text('Developer shortcuts, hidden from players.', style: TextStyle(color: Colors.white70, fontSize: 12)),
+        actions: [
+          TextButton(
+            onPressed: () {
+              p.grantCoins(1000000);
+              Navigator.of(ctx).pop();
+            },
+            child: const Text('+1M COINS'),
+          ),
+          TextButton(
+            onPressed: () {
+              p.grantGems(500);
+              Navigator.of(ctx).pop();
+            },
+            child: const Text('+500 GEMS'),
+          ),
+          TextButton(
+            onPressed: () {
+              p.update(() {
+                p.weaponTrack += 10;
+                p.wallTrack += 10;
+                p.turretTrack += 10;
+              });
+              Navigator.of(ctx).pop();
+            },
+            child: const Text('+10 TRACKS'),
+          ),
+        ],
       ),
     );
   }

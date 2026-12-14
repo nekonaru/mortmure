@@ -32,7 +32,7 @@ void main() {
   });
 
   testWidgets('splash leads to the map screen', (tester) async {
-    final p = Profile();
+    final p = Profile()..introSeen = true;
     await tester.pumpWidget(MortmureApp(profile: p));
     expect(find.text('MORTMURE'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
@@ -42,7 +42,7 @@ void main() {
   });
 
   testWidgets('battle screen runs without exceptions', (tester) async {
-    final p = Profile();
+    final p = Profile()..introSeen = true;
     await tester.pumpWidget(MortmureApp(profile: p));
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();

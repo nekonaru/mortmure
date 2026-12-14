@@ -77,6 +77,7 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
   late final AnimationController _c;
   Timer? _timer;
   bool _done = false;
+  bool _introFinished = false;
 
   @override
   void initState() {
@@ -96,7 +97,18 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
-    if (_done) return MapScreen(profile: widget.profile);
+    if (_done) {
+      if (!widget.profile.introSeen && !_introFinished) {
+        return IntroScreen(
+          onDone: () {
+            widget.profile.introSeen = true;
+            widget.profile.save();
+            setState(() => _introFinished = true);
+          },
+        );
+      }
+      return MapScreen(profile: widget.profile);
+    }
     return Scaffold(
       backgroundColor: const Color(0xFF05050F),
       body: GestureDetector(
@@ -133,3 +145,91 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
     );
   }
 }
+
+class IntroScreen extends StatefulWidget {
+  const IntroScreen({super.key, required this.onDone});
+  final VoidCallback onDone;
+
+  @override
+  State<IntroScreen> createState() => _IntroScreenState();
+}
+
+class _IntroScreenState extends State<IntroScreen> {
+  final PageController _pages = PageController();
+  int _page = 0;
+
+  static const _content = [
+    (Icons.shield, 'THE WALL IS ALL THAT IS LEFT', 'The dead climb out of the fog. You hold the wall, and everything behind it.'),
+    (Icons.gps_fixed, 'SLIDE TO AIM', 'Your gun fires by itself. Slide your thumb to stand under the target.'),
+    (Icons.trending_up, 'UPGRADE, THEN PUSH', 'Coins buy a stronger gun, a tougher wall and a faster turret. Then go deeper.'),
+  ];
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, title, body) = _content[_page];
+    return Scaffold(
+      backgroundColor: const Color(0xFF05050F),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: widget.onDone,
+                  child: const Text('SKIP', style: TextStyle(color: Colors.white38, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                ),
+              ),
+              const Spacer(),
+              Icon(icon, size: 90, color: kRed),
+              const SizedBox(height: 28),
+              Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+              const SizedBox(height: 12),
+              Text(body, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white54, fontSize: 13, height: 1.5)),
+              const Spacer(),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < _content.length; i++)
+                    Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: i == _page ? 18 : 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: i == _page ? kRed : Colors.white24,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: kRed, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                  onPressed: () {
+                    if (_page == _content.length - 1) {
+                      widget.onDone();
+                    } else {
+                      setState(() => _page++);
+                    }
+                  },
+                  child: Text(_page == _content.length - 1 ? 'HOLD THE WALL' : 'NEXT', style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5, color: Colors.white)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+

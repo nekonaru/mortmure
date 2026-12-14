@@ -56,6 +56,7 @@ class Zombie {
   double moveX = 0;
   bool enraged = false;
   double shellT = 0;
+  double invulnT = 0;
   double regenT = 0;
   double fade = 1;
 
@@ -159,6 +160,10 @@ class Battle {
   double gateT = 8;
   double shake = 0;
   double slowmo = 0;
+  double curseT = 0;
+  bool hordeSpawned = false;
+  bool hordeChecked = false;
+  int hordeSize = 0;
 
   String state = 'play'; // play, won, lost
   double stateT = 0;
@@ -192,9 +197,26 @@ class Battle {
   }
 
   int get totalSpawned => nextSpawn;
-  int get totalZombies => plan.length + (spec.boss ? 1 : 0);
+  int get totalZombies => plan.length + (spec.boss ? 1 : 0) + hordeSize;
   double get progress => (totalSpawned / math.max(1, totalZombies)).clamp(0.0, 1.0);
   bool get done => nextSpawn >= plan.length && zombies.isEmpty;
+
+  /// A quiet comeback help after a lost try: more damage on the next attempt.
+  double get retryBoost => profile.level == spec.level ? 1 + math.min(3, profile.retry) * 0.08 : 1;
+
+  bool get isVip => profile.vipUntil > DateTime.now().millisecondsSinceEpoch;
+
+  /// Weather flavour per theme, drawn by the painter.
+  String get weather => switch (spec.theme.scenery) {
+        'trees' => 'leaves',
+        'graves' => 'fog',
+        'town' => 'embers',
+        'mountains' => 'ash',
+        'crystals' => 'snow',
+        'swamp' => 'spores',
+        'ruins' => 'rain',
+        _ => 'sparks',
+      };
 
   // ---------- input ----------
   void setAim(double x) {
@@ -215,6 +237,7 @@ class Battle {
       if (comboT <= 0) combo = 0;
     }
     if (coinBuffT > 0) coinBuffT -= dt;
+    if (curseT > 0) curseT -= dt;
     if (shake > 0) shake = math.max(0, shake - dt * 30);
     if (slowmo > 0) slowmo -= dt;
 
@@ -268,11 +291,23 @@ class Battle {
       bossSpawned = true;
       _spawnBoss();
     }
+    // Horde director: an easy first attempt gets a bonus horde, tougher and worth more coins.
+    if (!hordeChecked && nextSpawn >= plan.length * 0.6) {
+      hordeChecked = true;
+      if (profile.level == spec.level && wallHp >= wallMax * 0.995) {
+        hordeSize = (4 + spec.level / 10).round().clamp(4, 10);
+        for (var i = 0; i < hordeSize; i++) {
+          final type = spec.types[i % spec.types.length][0];
+          _spawnZombie(type, x: rand(20, kWidth - 20), hpMul: 1.5, coinMul: 2);
+        }
+        fx.pop(kWidth / 2, kWallY - 180, 'HORDE!', const Color(0xFFFF4D6D), size: 20);
+      }
+    }
   }
 
-  void _spawnZombie(int typeIndex, {double? x, double yOff = 0, bool minion = false}) {
+  void _spawnZombie(int typeIndex, {double? x, double yOff = 0, bool minion = false, double hpMul = 1, double coinMul = 1}) {
     final z = kZombies[typeIndex];
-    final hpM = spec.hpMul * (minion ? 0.5 : 1);
+    final hpM = spec.hpMul * (minion ? 0.5 : 1) * hpMul;
     final zz = Zombie(
       typeIndex: typeIndex,
       x: x ?? rand(20, kWidth - 20),
@@ -281,7 +316,7 @@ class Battle {
       maxHp: z.hp * hpM,
       speed: z.speed,
       dps: z.attack * spec.dpsMul * 0.55,
-      coin: z.coin * spec.coinMul,
+      coin: z.coin * spec.coinMul * coinMul,
       r: z.r,
       skin: z.skin,
       cloth: z.cloth,
@@ -326,10 +361,10 @@ class Battle {
   void _playerFire(double dt) {
     fireT -= dt;
     if (fireT > 0) return;
-    fireT = fireInterval;
+    fireT = fireInterval * (curseT > 0 ? 1.8 : 1);
     const soundByClass = ['shot_throw', 'shot_string', 'shot_gun', 'shot_launcher', 'shot_fire', 'shot_energy'];
     onSound?.call(soundByClass[weapon.cls.clamp(0, 5)]);
-    final dmg = profile.weaponDps * fireInterval / _wSpec.count;
+    final dmg = profile.weaponDps * fireInterval / _wSpec.count * retryBoost;
     final n = _wSpec.count;
     for (var i = 0; i < n; i++) {
       final o = i - (n - 1) / 2;
@@ -562,6 +597,7 @@ class Battle {
 
   // ---------- damage ----------
   void _hitZombie(Zombie z, double dmg, Color color) {
+    if (z.invulnT > 0) return;
     if (z.shellT > 0) dmg *= 0.25;
     final actual = dmg * (1 - z.armor.clamp(0.0, 0.8));
     z.hp -= actual;
@@ -584,7 +620,7 @@ class Battle {
     kills++;
     combo++;
     comboT = 2.5;
-    var coin = z.coin * (coinBuffT > 0 ? 2 : 1);
+    var coin = z.coin * (coinBuffT > 0 ? 2 : 1) * (isVip ? 1.5 : 1) * (profile.doubler > 0 ? 2 : 1);
     if (combo >= 10) coin *= 1 + math.min(1.0, combo / 100);
     coinsEarned += coin.round();
     fx.coin(z.x, z.y - z.r);
@@ -628,6 +664,7 @@ class Battle {
       if (z.hitFlash > 0) z.hitFlash -= dt;
       if (z.slow > 0) z.slow -= dt;
       if (z.shellT > 0) z.shellT -= dt;
+      if (z.invulnT > 0) z.invulnT -= dt;
       if (z.regenT > 0) {
         z.regenT -= dt;
         z.hp = math.min(z.maxHp, z.hp + z.maxHp * 0.02 * dt);
@@ -716,6 +753,19 @@ class Battle {
         case 'charge':
           b.y += 40;
           fx.pop(b.x, b.y - 50, 'CHARGE!', const Color(0xFFFF6B35), size: 16);
+        case 'slam':
+          shake = 18;
+          wallHp -= wallMax * 0.1;
+          fx.pop(kWidth / 2, kWallY - 100, 'SLAM!', const Color(0xFFFF6B35), size: 18);
+        case 'heal':
+          b.hp = math.min(b.maxHp, b.hp + b.maxHp * 0.08);
+          fx.pop(b.x, b.y - 50, 'HEAL!', const Color(0xFF06D6A0), size: 14);
+        case 'shield':
+          b.invulnT = 1.4;
+          fx.pop(b.x, b.y - 50, 'SHIELD!', const Color(0xFFADB5BD), size: 14);
+        case 'curse':
+          curseT = 4;
+          fx.pop(kWidth / 2, kWallY - 140, 'CURSED!', const Color(0xFF9D4EDD), size: 16);
         case 'dash':
           b.moveX = rand(-240, 240);
         default:

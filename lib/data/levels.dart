@@ -37,6 +37,15 @@ class LevelSpec {
   AreaTheme get theme => themeForArea(area);
   Weapon get weapon => weaponForArea(area);
   BossDesign get bossDesign => bossForArea(area);
+
+  /// Zombie types this area introduces (for the "new zombie" card).
+  List<int> get typesForCard {
+    final out = <int>[];
+    for (var i = 0; i < kZombies.length; i++) {
+      if (kZombies[i].from == area + 1) out.add(i);
+    }
+    return out;
+  }
 }
 
 const List<String> kPatterns = ['steady', 'waves', 'rush', 'flank', 'swarm', 'finale'];

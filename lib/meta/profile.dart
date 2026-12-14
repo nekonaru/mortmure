@@ -31,6 +31,11 @@ class Profile extends ChangeNotifier {
   String dailyLastDay = '';
   int wheelFreeAt = 0;
   int lastSeen = 0;
+  int retry = 0;
+  int doubler = 0;
+  int vipUntil = 0;
+  List<int> seenCards = [];
+  bool introSeen = false;
   int totalKills = 0;
   int wins = 0;
 
@@ -135,8 +140,28 @@ class Profile extends ChangeNotifier {
     totalKills += kills;
     if (cleared >= level) level = cleared + 1;
     if (level > bestLevel) bestLevel = level;
+    if (doubler > 0) doubler--;
+    retry = 0;
     save();
     notifyListeners();
+  }
+
+  void loseLevel() {
+    retry++;
+    save();
+    notifyListeners();
+  }
+
+  bool get isVip => vipUntil > DateTime.now().millisecondsSinceEpoch;
+
+  bool buyVip(int days, int gemCost) {
+    if (gems < gemCost) return false;
+    gems -= gemCost;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    vipUntil = math.max(vipUntil, now) + days * 24 * 3600 * 1000;
+    save();
+    notifyListeners();
+    return true;
   }
 
   // ---------- daily ----------
@@ -179,24 +204,35 @@ class Profile extends ChangeNotifier {
     {'kind': 'coins', 'mult': 2, 'weight': 25, 'label': 'COINS x2'},
     {'kind': 'gems', 'amount': 5, 'weight': 15, 'label': '5 GEMS'},
     {'kind': 'coins', 'mult': 3, 'weight': 12, 'label': 'COINS x3'},
+    {'kind': 'doubler', 'amount': 3, 'weight': 8, 'label': '2x COINS x3'},
     {'kind': 'gems', 'amount': 10, 'weight': 6, 'label': '10 GEMS'},
     {'kind': 'gems', 'amount': 25, 'weight': 2, 'label': '25 GEMS'},
+    {'kind': 'vip', 'amount': 1, 'weight': 2, 'label': 'VIP DAY'},
   ];
 
-  Map<String, Object> spinWheel() {
+  Map<String, Object> spinWheel({int? forcedIndex}) {
     final total = wheelPrizes.fold<int>(0, (s, p) => s + (p['weight'] as int));
     var r = math.Random().nextInt(total);
     Map<String, Object> picked = wheelPrizes.first;
-    for (final p in wheelPrizes) {
-      r -= p['weight'] as int;
-      if (r < 0) {
-        picked = p;
-        break;
+    if (forcedIndex != null) {
+      picked = wheelPrizes[forcedIndex % wheelPrizes.length];
+    } else {
+      for (final p in wheelPrizes) {
+        r -= p['weight'] as int;
+        if (r < 0) {
+          picked = p;
+          break;
+        }
       }
     }
     if (picked['kind'] == 'coins') {
       final income = killCoins(level).round();
       coins += income * (picked['mult'] as int);
+    } else if (picked['kind'] == 'doubler') {
+      doubler += picked['amount'] as int;
+    } else if (picked['kind'] == 'vip') {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      vipUntil = math.max(vipUntil, now) + 24 * 3600 * 1000;
     } else {
       gems += picked['amount'] as int;
     }
@@ -236,6 +272,11 @@ class Profile extends ChangeNotifier {
         'dailyLastDay': dailyLastDay,
         'wheelFreeAt': wheelFreeAt,
         'lastSeen': lastSeen,
+        'retry': retry,
+        'doubler': doubler,
+        'vipUntil': vipUntil,
+        'seenCards': seenCards,
+        'introSeen': introSeen,
         'totalKills': totalKills,
         'wins': wins,
       };
@@ -260,6 +301,11 @@ class Profile extends ChangeNotifier {
     dailyLastDay = j['dailyLastDay'] as String? ?? '';
     wheelFreeAt = nonNegative(j['wheelFreeAt']);
     lastSeen = nonNegative(j['lastSeen']);
+    retry = nonNegative(j['retry']);
+    doubler = nonNegative(j['doubler']);
+    vipUntil = nonNegative(j['vipUntil']);
+    seenCards = ((j['seenCards'] as List?) ?? []).map((e) => (e as num).toInt()).toList();
+    introSeen = j['introSeen'] as bool? ?? false;
     totalKills = nonNegative(j['totalKills']);
     wins = nonNegative(j['wins']);
     if (skin >= kSkins.length || !ownedSkins.contains(skin)) skin = ownedSkins.first;
@@ -301,6 +347,11 @@ class Profile extends ChangeNotifier {
     dailyStreak = 0;
     dailyLastDay = '';
     wheelFreeAt = 0;
+    retry = 0;
+    doubler = 0;
+    vipUntil = 0;
+    seenCards = [];
+    introSeen = false;
     totalKills = 0;
     wins = 0;
     await _prefs?.remove(_key);

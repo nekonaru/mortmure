@@ -104,6 +104,7 @@ const List<Weapon> kWeapons = [
   Weapon(name: 'EVENT HORIZON', kind: 'blackhole', color: Color(0xFF10002B), cls: 5),
   Weapon(name: 'FINAL GRENADE', kind: 'grenade', color: Color(0xFFFEE440), cls: 3),
   Weapon(name: 'LAST LIGHT', kind: 'pebble', color: Color(0xFFFFFFFF), cls: 5),
+  Weapon(name: 'DAWN BREAKER', kind: 'rail', color: Color(0xFFFFB703), cls: 2),
 ];
 
 Weapon weaponForArea(int area) => kWeapons[area % kWeapons.length];

@@ -179,7 +179,54 @@ void drawGround(Canvas c, AreaTheme th, double hz, double h) {
   }
 }
 
-// ---------- zombies ----------
+// ---------- weather ----------
+void drawWeather(Canvas c, String kind, double t, double h, double hz, int seedBase) {
+  final bottom = h;
+  final top = hz - 20;
+  final span = bottom - top;
+  final paint = Paint();
+  const n = 46;
+  for (var i = 0; i < n; i++) {
+    final ox = Hash.unit(seedBase + i * 7) * kWidth;
+    final speed = 0.4 + Hash.unit(seedBase + i * 13) * 0.8;
+    final phase = Hash.unit(seedBase + i * 29);
+    final y = top + ((phase + t * speed) % 1) * span;
+    paint.color = const Color(0x55FFFFFF);
+    switch (kind) {
+      case 'rain':
+        paint.color = const Color(0x449AD8FF);
+        c.drawLine(Offset(ox, y), Offset(ox - 6, y + 18), paint..strokeWidth = 1);
+        paint.strokeWidth = 0;
+      case 'snow':
+        paint.color = const Color(0x77FFFFFF);
+        c.drawCircle(Offset(ox + math.sin(t * 0.8 + i) * 8, y), 1.4 + phase, paint);
+      case 'embers':
+        paint.color = Color.fromRGBO(255, 140, 60, 0.5);
+        c.drawCircle(Offset(ox + math.sin(t + i) * 10, bottom - ((phase + t * speed) % 1) * span), 1.5, paint);
+      case 'leaves':
+        paint.color = const Color(0x55C6D96B);
+        c.save();
+        c.translate(ox + math.sin(t + i) * 14, y);
+        c.rotate(t * speed + i);
+        c.drawRect(Rect.fromCenter(center: Offset.zero, width: 6, height: 3), paint);
+        c.restore();
+      case 'fog':
+        paint.color = const Color(0x10FFFFFF);
+        c.drawOval(Rect.fromCenter(center: Offset((ox + t * 8 * speed) % kWidth, hz + phase * 90), width: 120, height: 26), paint);
+      case 'ash':
+        paint.color = const Color(0x55B0B0B0);
+        c.drawCircle(Offset(ox + math.sin(t * 0.6 + i) * 12, y), 1.6, paint);
+      case 'spores':
+        paint.color = const Color(0x4480B918);
+        c.drawCircle(Offset(ox + math.sin(t + i) * 16, bottom - ((phase + t * speed * 0.6) % 1) * span), 1.8, paint);
+      default:
+        paint.color = Color.fromRGBO(255, 214, 10, 0.35 + 0.3 * math.sin(t * 3 + i));
+        c.drawCircle(Offset(ox, top + phase * span * 0.5), 1.2, paint);
+    }
+  }
+}
+
+
 void drawZombie(Canvas c, Zombie z, double scale, double t) {
   c.save();
   c.translate(z.x, z.y);

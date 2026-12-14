@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../core.dart';
 import '../audio/sound.dart';
 import '../data/levels.dart';
+import '../data/zombies.dart';
 import '../meta/profile.dart';
 import '../ui/sheets.dart';
 import 'art.dart';
@@ -32,6 +33,7 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
   int revives = 0;
   double s = 1;
   double time = 0;
+  ZombieType? newCard;
 
   Battle get battle => _battle!;
 
@@ -61,9 +63,17 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
         if (battle.state == 'won') {
           widget.profile.grantCoins(battle.coinsEarned + battle.winBonus);
           widget.profile.winLevel(widget.level, kills: battle.kills);
+          for (final type in levelSpec(widget.level).typesForCard) {
+            if (!widget.profile.seenCards.contains(type)) {
+              widget.profile.seenCards.add(type);
+              newCard = kZombies[type];
+              break;
+            }
+          }
           if (widget.profile.haptics) HapticFeedback.mediumImpact();
         } else {
           widget.profile.grantCoins(battle.coinsEarned);
+          widget.profile.loseLevel();
           if (widget.profile.haptics) HapticFeedback.heavyImpact();
         }
       }
@@ -216,6 +226,7 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
       lines: [
         'LEVEL ${widget.level} CLEARED',
         '+$total COINS',
+        if (newCard != null) 'NEW ZOMBIE: ${newCard!.name}',
       ],
       buttons: [
         _button('CONTINUE', const Color(0xFF06D6A0), () => widget.onExit()),
@@ -248,6 +259,7 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
             settled = false;
             revives = 0;
             time = 0;
+            newCard = null;
           });
         }),
         const SizedBox(height: 8),
@@ -366,6 +378,7 @@ class _BattlePainter extends CustomPainter {
 
     // player
     drawSoldier(canvas, b.playerX, kPlayerY, profile, time, dead: b.state == 'lost');
+    drawWeather(canvas, b.weather, time, gameH, b.hz, 100);
 
     // shots
     for (final s in b.shots) {
