@@ -161,6 +161,7 @@ class Battle {
   double shake = 0;
   double slowmo = 0;
   double curseT = 0;
+  double wallFlash = 0;
   bool hordeSpawned = false;
   bool hordeChecked = false;
   int hordeSize = 0;
@@ -238,6 +239,7 @@ class Battle {
     }
     if (coinBuffT > 0) coinBuffT -= dt;
     if (curseT > 0) curseT -= dt;
+    if (wallFlash > 0) wallFlash = math.max(0, wallFlash - dt * 2.5);
     if (shake > 0) shake = math.max(0, shake - dt * 30);
     if (slowmo > 0) slowmo -= dt;
 
@@ -652,6 +654,7 @@ class Battle {
       g.y = lerp(g.y, g.ty, 0.08);
       if (g.t >= g.dur) {
         wallHp -= g.dmg;
+        wallFlash = 0.7;
         fx.burst(g.tx, g.ty, const Color(0xFF80B918), n: 8, speed: 90);
       }
     }
@@ -714,6 +717,7 @@ class Battle {
         if (z.attackT <= 0) {
           z.attackT = 1.1;
           wallHp -= z.dps;
+          wallFlash = 1;
           shake = math.max(shake, z.isBoss ? 8 : 3);
           fx.burst(z.x, kWallY, const Color(0xFFFF6B35), n: z.isBoss ? 10 : 5, speed: 110);
         }

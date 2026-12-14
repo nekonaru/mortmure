@@ -1,5 +1,6 @@
 // Battle screen: game loop, input, HUD and end-of-battle flows.
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -220,6 +221,8 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
 
   Widget _victory(BuildContext context) {
     final total = battle.coinsEarned + battle.winBonus;
+    final hp = battle.wallHp / battle.wallMax;
+    final stars = hp >= 0.75 ? 3 : (hp >= 0.4 ? 2 : 1);
     return _endPanel(
       title: 'WALL HELD!',
       color: const Color(0xFF06D6A0),
@@ -228,6 +231,13 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
         '+$total COINS',
         if (newCard != null) 'NEW ZOMBIE: ${newCard!.name}',
       ],
+      extra: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var i = 0; i < 3; i++)
+            Icon(Icons.star_rounded, size: 32, color: i < stars ? const Color(0xFFFFD60A) : Colors.white12),
+        ],
+      ),
       buttons: [
         _button('CONTINUE', const Color(0xFF06D6A0), () => widget.onExit()),
         const SizedBox(height: 8),
@@ -243,6 +253,7 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
       lines: [
         '${battle.kills} ZOMBIES DOWN',
         '+${battle.coinsEarned} COINS KEPT',
+        if (widget.profile.retry > 0) 'RETRY BOOST +${math.min(3, widget.profile.retry) * 8}% DAMAGE',
       ],
       buttons: [
         if (revives < 2)
@@ -286,6 +297,7 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
     required Color color,
     required List<String> lines,
     required List<Widget> buttons,
+    Widget? extra,
   }) {
     return Container(
       color: const Color(0xCC05050F),
@@ -306,6 +318,10 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
             for (final l in lines) ...[
               Text(l, style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
+            ],
+            if (extra != null) ...[
+              const SizedBox(height: 10),
+              extra,
             ],
             const SizedBox(height: 14),
             ...buttons,
@@ -398,6 +414,20 @@ class _BattlePainter extends CustomPainter {
     // fx
     b.fx.draw(canvas);
     b.fx.drawTexts(canvas, (t, c, s) => textPainter(t, c, s));
+
+    // red edge flash when the wall takes a hit
+    if (b.wallFlash > 0) {
+      final a = (b.wallFlash * 0.4).clamp(0.0, 0.4);
+      canvas.drawRect(
+        Rect.fromLTWH(0, 0, kWidth, gameH),
+        Paint()
+          ..shader = ui.Gradient.radial(
+            Offset(kWidth / 2, gameH * 0.6),
+            kWidth * 0.8,
+            [const Color(0x00FF0000), Color.fromRGBO(255, 45, 61, a)],
+          ),
+      );
+    }
 
     // boss hp bar
     for (final z in b.zombies) {
