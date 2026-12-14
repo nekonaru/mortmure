@@ -36,9 +36,9 @@ class Profile extends ChangeNotifier {
 
   SharedPreferences? _prefs;
 
-  double get weaponDps => 12 * math.pow(1.11, weaponTrack).toDouble();
-  double get wallMaxHp => 100 * math.pow(1.09, wallTrack).toDouble();
-  double get turretDps => 5 * math.pow(1.11, turretTrack).toDouble();
+  double get weaponDps => 12 * math.pow(1.115, weaponTrack).toDouble();
+  double get wallMaxHp => 100 * math.pow(1.095, wallTrack).toDouble();
+  double get turretDps => 5 * math.pow(1.115, turretTrack).toDouble();
   int get wallTier => wallTrack ~/ 10;
   Skin get skinData => kSkins[skin.clamp(0, kSkins.length - 1)];
 

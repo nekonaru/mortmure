@@ -1,0 +1,9 @@
+Third-party assets
+==================
+
+Luckiest Guy font (assets/fonts/LuckiestGuy-Regular.ttf)
+  Copyright (c) 2010 by Brian J. Bonislawsky DBA Astigmatic (AOETI).
+  All rights reserved. Available under the Apache 2.0 licence.
+  http://apache.org/licenses/LICENSE-2.0.html
+  Source: Google Fonts (https://fonts.google.com/specimen/Luckiest+Guy)
+  Used for display headings only. Not modified.

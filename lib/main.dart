@@ -112,9 +112,9 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
                   child: Text(
                     'MORTMURE',
                     style: TextStyle(
+                      fontFamily: 'Luckiest',
                       color: Colors.white,
-                      fontSize: 40,
-                      fontWeight: FontWeight.w900,
+                      fontSize: 42,
                       letterSpacing: 6,
                       shadows: [Shadow(color: kRed.withValues(alpha: 0.8), blurRadius: 24)],
                     ),

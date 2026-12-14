@@ -117,7 +117,7 @@ class _MapScreenState extends State<MapScreen> {
         children: [
           Text(
             'MORTMURE',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 20, letterSpacing: 2, shadows: [Shadow(color: theme.accent.withValues(alpha: 0.8), blurRadius: 10)]),
+            style: TextStyle(fontFamily: 'Luckiest', color: Colors.white, fontSize: 22, letterSpacing: 2, shadows: [Shadow(color: theme.accent.withValues(alpha: 0.8), blurRadius: 10)]),
           ),
           const Spacer(),
           CurrencyChip(icon: Icons.monetization_on, value: p.coins, color: kGold),

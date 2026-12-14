@@ -1,5 +1,5 @@
 name: mortmure
-description: "A new Flutter project."
+description: "Mortmure: hold the wall against the horde in this mobile wave-defense shooter."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -58,6 +58,11 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  fonts:
+    - family: Luckiest
+      fonts:
+        - asset: assets/fonts/LuckiestGuy-Regular.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -56,7 +56,7 @@ LevelSpec levelSpec(int level) {
   final pattern = patternFor(level);
 
   final ease = 1 - 0.55 * math.exp(-n / 6);
-  var hpMul = math.pow(1.108, n).toDouble() * ease;
+  var hpMul = math.pow(1.105, n).toDouble() * ease;
   var dpsMul = math.pow(1.09, n).toDouble() * ease;
   var coinMul = 1 + n * 0.16;
   var count = math.min(48, (6 + 1.15 * n).round());

@@ -286,7 +286,7 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(title, style: TextStyle(color: color, fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 1)),
+            Text(title, style: TextStyle(fontFamily: 'Luckiest', color: color, fontSize: 26, letterSpacing: 1)),
             const SizedBox(height: 8),
             for (final l in lines) ...[
               Text(l, style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w700)),

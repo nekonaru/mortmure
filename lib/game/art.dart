@@ -14,6 +14,7 @@ TextPainter textPainter(String text, Color color, double size, {FontWeight weigh
     text: TextSpan(
       text: text,
       style: TextStyle(
+        fontFamily: 'Luckiest',
         color: color,
         fontSize: size,
         fontWeight: weight,
