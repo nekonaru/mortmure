@@ -1,0 +1,306 @@
+// Player profile: save data, upgrade tracks, currency and meta rewards.
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../data/levels.dart';
+import '../data/world.dart';
+import '../data/zombies.dart';
+
+enum Track { weapon, wall, turret }
+
+class Profile extends ChangeNotifier {
+  static const _key = 'mortmure_save_v1';
+
+  int coins = 0;
+  int gems = 0;
+  int level = 1;
+  int bestLevel = 1;
+  int weaponTrack = 0;
+  int wallTrack = 0;
+  int turretTrack = 0;
+  int skin = 0;
+  List<int> ownedSkins = [0];
+  bool sound = true;
+  bool music = true;
+  bool haptics = true;
+  bool tutorialDone = false;
+  int dailyStreak = 0;
+  String dailyLastDay = '';
+  int wheelFreeAt = 0;
+  int lastSeen = 0;
+  int totalKills = 0;
+  int wins = 0;
+
+  SharedPreferences? _prefs;
+
+  double get weaponDps => 12 * math.pow(1.11, weaponTrack).toDouble();
+  double get wallMaxHp => 100 * math.pow(1.09, wallTrack).toDouble();
+  double get turretDps => 5 * math.pow(1.11, turretTrack).toDouble();
+  int get wallTier => wallTrack ~/ 10;
+  Skin get skinData => kSkins[skin.clamp(0, kSkins.length - 1)];
+
+  int trackLevel(Track t) => switch (t) {
+        Track.weapon => weaponTrack,
+        Track.wall => wallTrack,
+        Track.turret => turretTrack,
+      };
+
+  /// Expected coins from clearing a level once (kills only).
+  static double killCoins(int level) {
+    final spec = levelSpec(level);
+    var totalWeight = 0;
+    var coinSum = 0.0;
+    for (final t in spec.types) {
+      totalWeight += t[1];
+      coinSum += kZombieCoins(t[0]) * t[1];
+    }
+    final avg = totalWeight == 0 ? 3.0 : coinSum / totalWeight;
+    return avg * spec.count * spec.coinMul * (spec.boss ? 1.35 : 1);
+  }
+
+  static double kZombieCoins(int i) => kZombies[i % kZombies.length].coin;
+
+  /// Applies a change, saves it and notifies the UI.
+  void update(void Function() change) {
+    change();
+    save();
+    notifyListeners();
+  }
+
+  /// Cost of the next level of an upgrade track.
+  int upgradeCost(Track t) {
+    final lvl = trackLevel(t) + 1;
+    final income = killCoins(math.min(level, bestLevel) + lvl - 1);
+    return math.max(8, (income * 0.5).round());
+  }
+
+  bool canBuy(Track t) => coins >= upgradeCost(t);
+
+  bool buy(Track t) {
+    final cost = upgradeCost(t);
+    if (coins < cost) return false;
+    coins -= cost;
+    switch (t) {
+      case Track.weapon:
+        weaponTrack++;
+      case Track.wall:
+        wallTrack++;
+      case Track.turret:
+        turretTrack++;
+    }
+    save();
+    notifyListeners();
+    return true;
+  }
+
+  bool buySkin(int index) {
+    final s = kSkins[index];
+    if (ownedSkins.contains(index)) {
+      skin = index;
+      save();
+      notifyListeners();
+      return true;
+    }
+    if (s.priceGems > 0 && gems >= s.priceGems) {
+      gems -= s.priceGems;
+    } else if (s.priceCoins > 0 && coins >= s.priceCoins) {
+      coins -= s.priceCoins;
+    } else {
+      return false;
+    }
+    ownedSkins.add(index);
+    skin = index;
+    save();
+    notifyListeners();
+    return true;
+  }
+
+  void grantCoins(int amount) {
+    coins += amount;
+    save();
+    notifyListeners();
+  }
+
+  void grantGems(int amount) {
+    gems += amount;
+    save();
+    notifyListeners();
+  }
+
+  void winLevel(int cleared, {required int kills}) {
+    wins++;
+    totalKills += kills;
+    if (cleared >= level) level = cleared + 1;
+    if (level > bestLevel) bestLevel = level;
+    save();
+    notifyListeners();
+  }
+
+  // ---------- daily ----------
+  static String todayKey([DateTime? now]) {
+    final d = now ?? DateTime.now();
+    return '${d.year}-${d.month}-${d.day}';
+  }
+
+  bool get dailyAvailable => dailyLastDay != todayKey();
+
+  static const List<Map<String, int>> dailyRewards = [
+    {'coins': 1},
+    {'coins': 2},
+    {'gems': 5},
+    {'coins': 3},
+    {'coins': 4},
+    {'gems': 10},
+    {'coins': 6, 'gems': 15},
+  ];
+
+  Map<String, int>? claimDaily() {
+    if (!dailyAvailable) return null;
+    final today = DateTime.now();
+    final yesterday = todayKey(today.subtract(const Duration(days: 1)));
+    if (dailyLastDay != yesterday) dailyStreak = 0;
+    final reward = dailyRewards[dailyStreak % 7];
+    dailyStreak = (dailyStreak + 1) % 7;
+    dailyLastDay = todayKey(today);
+    final income = killCoins(level).clamp(10, 1e9).round();
+    if (reward.containsKey('coins')) coins += income * reward['coins']!;
+    if (reward.containsKey('gems')) gems += reward['gems']!;
+    save();
+    notifyListeners();
+    return reward;
+  }
+
+  // ---------- lucky wheel ----------
+  static const List<Map<String, Object>> wheelPrizes = [
+    {'kind': 'coins', 'mult': 1, 'weight': 40, 'label': 'COINS'},
+    {'kind': 'coins', 'mult': 2, 'weight': 25, 'label': 'COINS x2'},
+    {'kind': 'gems', 'amount': 5, 'weight': 15, 'label': '5 GEMS'},
+    {'kind': 'coins', 'mult': 3, 'weight': 12, 'label': 'COINS x3'},
+    {'kind': 'gems', 'amount': 10, 'weight': 6, 'label': '10 GEMS'},
+    {'kind': 'gems', 'amount': 25, 'weight': 2, 'label': '25 GEMS'},
+  ];
+
+  Map<String, Object> spinWheel() {
+    final total = wheelPrizes.fold<int>(0, (s, p) => s + (p['weight'] as int));
+    var r = math.Random().nextInt(total);
+    Map<String, Object> picked = wheelPrizes.first;
+    for (final p in wheelPrizes) {
+      r -= p['weight'] as int;
+      if (r < 0) {
+        picked = p;
+        break;
+      }
+    }
+    if (picked['kind'] == 'coins') {
+      final income = killCoins(level).round();
+      coins += income * (picked['mult'] as int);
+    } else {
+      gems += picked['amount'] as int;
+    }
+    wheelFreeAt = DateTime.now().millisecondsSinceEpoch;
+    save();
+    notifyListeners();
+    return picked;
+  }
+
+  // ---------- offline ----------
+  static const int offlineMaxHours = 2;
+
+  int offlineCoinsNow() {
+    if (lastSeen == 0) return 0;
+    final away = (DateTime.now().millisecondsSinceEpoch - lastSeen) ~/ 1000;
+    if (away < 600) return 0;
+    final hours = math.min(away / 3600, offlineMaxHours.toDouble());
+    return (killCoins(level) * 0.35 * hours).round();
+  }
+
+  // ---------- persistence ----------
+  Map<String, Object?> toJson() => {
+        'coins': coins,
+        'gems': gems,
+        'level': level,
+        'bestLevel': bestLevel,
+        'weaponTrack': weaponTrack,
+        'wallTrack': wallTrack,
+        'turretTrack': turretTrack,
+        'skin': skin,
+        'ownedSkins': ownedSkins,
+        'sound': sound,
+        'music': music,
+        'haptics': haptics,
+        'tutorialDone': tutorialDone,
+        'dailyStreak': dailyStreak,
+        'dailyLastDay': dailyLastDay,
+        'wheelFreeAt': wheelFreeAt,
+        'lastSeen': lastSeen,
+        'totalKills': totalKills,
+        'wins': wins,
+      };
+
+  void applyJson(Map<String, Object?> j) {
+    coins = (j['coins'] as num?)?.toInt() ?? 0;
+    gems = (j['gems'] as num?)?.toInt() ?? 0;
+    level = (j['level'] as num?)?.toInt() ?? 1;
+    bestLevel = (j['bestLevel'] as num?)?.toInt() ?? 1;
+    weaponTrack = (j['weaponTrack'] as num?)?.toInt() ?? 0;
+    wallTrack = (j['wallTrack'] as num?)?.toInt() ?? 0;
+    turretTrack = (j['turretTrack'] as num?)?.toInt() ?? 0;
+    skin = (j['skin'] as num?)?.toInt() ?? 0;
+    ownedSkins = ((j['ownedSkins'] as List?) ?? [0]).map((e) => (e as num).toInt()).toList();
+    sound = j['sound'] as bool? ?? true;
+    music = j['music'] as bool? ?? true;
+    haptics = j['haptics'] as bool? ?? true;
+    tutorialDone = j['tutorialDone'] as bool? ?? false;
+    dailyStreak = (j['dailyStreak'] as num?)?.toInt() ?? 0;
+    dailyLastDay = j['dailyLastDay'] as String? ?? '';
+    wheelFreeAt = (j['wheelFreeAt'] as num?)?.toInt() ?? 0;
+    lastSeen = (j['lastSeen'] as num?)?.toInt() ?? 0;
+    totalKills = (j['totalKills'] as num?)?.toInt() ?? 0;
+    wins = (j['wins'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<void> load() async {
+    _prefs = await SharedPreferences.getInstance();
+    final raw = _prefs?.getString(_key);
+    if (raw != null) {
+      try {
+        applyJson(jsonDecode(raw) as Map<String, Object?>);
+      } catch (_) {
+        // A broken save should never block the app: start fresh.
+      }
+    }
+    notifyListeners();
+  }
+
+  void save() {
+    lastSeen = DateTime.now().millisecondsSinceEpoch;
+    _prefs?.setString(_key, jsonEncode(toJson()));
+  }
+
+  void stampSeen() {
+    lastSeen = DateTime.now().millisecondsSinceEpoch;
+    save();
+  }
+
+  Future<void> reset() async {
+    coins = 0;
+    gems = 0;
+    level = 1;
+    bestLevel = 1;
+    weaponTrack = 0;
+    wallTrack = 0;
+    turretTrack = 0;
+    skin = 0;
+    ownedSkins = [0];
+    dailyStreak = 0;
+    dailyLastDay = '';
+    wheelFreeAt = 0;
+    totalKills = 0;
+    wins = 0;
+    await _prefs?.remove(_key);
+    notifyListeners();
+  }
+}

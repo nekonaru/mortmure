@@ -1,0 +1,498 @@
+// Procedural art: everything is drawn with paths, no bitmap assets.
+import 'dart:math' as math;
+import 'dart:ui' hide TextStyle;
+
+import 'package:flutter/painting.dart' show TextPainter, TextSpan, TextStyle;
+
+import '../core.dart';
+import '../data/world.dart';
+import '../meta/profile.dart' show Profile;
+import 'battle.dart';
+
+TextPainter textPainter(String text, Color color, double size, {FontWeight weight = FontWeight.w900, bool outline = false}) {
+  final tp = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: TextStyle(
+        color: color,
+        fontSize: size,
+        fontWeight: weight,
+        letterSpacing: 0.5,
+        shadows: outline
+            ? [Shadow(color: const Color(0xCC000000), blurRadius: 0, offset: const Offset(1.5, 1.5))]
+            : null,
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  return tp;
+}
+
+void drawSky(Canvas c, AreaTheme th, double hz, double h, double t) {
+  final rect = Rect.fromLTWH(0, 0, kWidth, h);
+  c.drawRect(
+    rect,
+    Paint()
+      ..shader = Gradient.linear(Offset.zero, Offset(0, hz + 40), [th.skyTop, th.skyBottom]),
+  );
+  // moon
+  c.drawCircle(Offset(kWidth * 0.78, hz * 0.35), 26, Paint()..color = const Color(0x33FFFFFF));
+  c.drawCircle(Offset(kWidth * 0.78, hz * 0.35), 20, Paint()..color = const Color(0xFFE9ECEF).withValues(alpha: 0.85));
+  c.drawCircle(Offset(kWidth * 0.78 + 7, hz * 0.35 - 5), 17, Paint()..color = th.skyTop.withValues(alpha: 0.9));
+  // stars
+  final paint = Paint()..color = const Color(0x88FFFFFF);
+  for (var i = 0; i < 24; i++) {
+    final x = Hash.unit(i * 7 + 3) * kWidth;
+    final y = Hash.unit(i * 13 + 7) * hz * 0.75;
+    final tw = 0.5 + 0.5 * math.sin(t * 1.5 + i);
+    c.drawCircle(Offset(x, y), 0.8 + tw * 0.7, paint);
+  }
+}
+
+void drawScenery(Canvas c, AreaTheme th, double hz) {
+  final base = hz + 4;
+  final dark = Paint()..color = th.skyTop.withValues(alpha: 0.75);
+  final mid = Paint()..color = th.fog.withValues(alpha: 0.55);
+  switch (th.scenery) {
+    case 'trees':
+      for (var i = 0; i < 7; i++) {
+        final x = 14.0 + i * 57 + Hash.unit(i * 5) * 18;
+        final hgt = 30 + Hash.unit(i * 11) * 26;
+        _deadTree(c, x, base, hgt, dark);
+      }
+    case 'graves':
+      for (var i = 0; i < 9; i++) {
+        final x = 10.0 + i * 43 + Hash.unit(i * 3) * 12;
+        final w = 8 + Hash.unit(i * 9) * 6;
+        final hgt = 10 + Hash.unit(i * 17) * 14;
+        final r = RRect.fromRectAndRadius(Rect.fromLTWH(x, base - hgt, w, hgt), Radius.circular(w / 2));
+        c.drawRRect(r, mid);
+        if (i % 3 == 0) _cross(c, x + w / 2, base - hgt, mid);
+      }
+    case 'town':
+      for (var i = 0; i < 5; i++) {
+        final x = i * 86.0 + 12;
+        final w = 54.0;
+        final hgt = 34 + Hash.unit(i * 7) * 30;
+        final rect = Rect.fromLTWH(x, base - hgt, w, hgt);
+        c.drawRect(rect, dark);
+        // roof
+        final roof = Path()
+          ..moveTo(x - 4, base - hgt)
+          ..lineTo(x + w / 2, base - hgt - 18)
+          ..lineTo(x + w + 4, base - hgt)
+          ..close();
+        c.drawPath(roof, dark);
+        // window glow
+        c.drawRect(Rect.fromLTWH(x + w * 0.3, base - hgt * 0.65, 8, 8), Paint()..color = th.accent.withValues(alpha: 0.5));
+      }
+    case 'mountains':
+      final path = Path()..moveTo(0, base);
+      for (var i = 0; i <= 8; i++) {
+        final x = i * 52.0;
+        final y = base - 30 - Hash.unit(i * 19) * 40;
+        path.lineTo(x, y);
+        path.lineTo(x + 26, base - 12 - Hash.unit(i * 23) * 18);
+      }
+      path.lineTo(kWidth, base);
+      path.close();
+      c.drawPath(path, dark);
+    case 'crystals':
+      for (var i = 0; i < 8; i++) {
+        final x = 16.0 + i * 49;
+        final hgt = 14 + Hash.unit(i * 9) * 26;
+        final p = Path()
+          ..moveTo(x, base)
+          ..lineTo(x + 5, base - hgt)
+          ..lineTo(x + 10, base);
+        c.drawPath(p, Paint()..color = th.accent.withValues(alpha: 0.35));
+      }
+    case 'swamp':
+      for (var i = 0; i < 10; i++) {
+        final x = 8.0 + i * 40;
+        c.drawOval(Rect.fromLTWH(x, base - 8, 16, 6), mid);
+        c.drawLine(Offset(x + 8, base - 8), Offset(x + 8 + Hash.unit(i) * 6 - 3, base - 22), mid..strokeWidth = 2);
+      }
+    case 'ruins':
+      for (var i = 0; i < 6; i++) {
+        final x = 18.0 + i * 66;
+        final hgt = 22 + Hash.unit(i * 5) * 30;
+        c.drawRect(Rect.fromLTWH(x, base - hgt, 14, hgt), dark);
+        c.drawRect(Rect.fromLTWH(x - 4, base - hgt, 22, 5), dark);
+      }
+    case 'towers':
+      for (var i = 0; i < 6; i++) {
+        final x = 20.0 + i * 68;
+        final hgt = 40 + Hash.unit(i * 13) * 40;
+        final p = Path()
+          ..moveTo(x, base)
+          ..lineTo(x + 9, base - hgt)
+          ..lineTo(x + 18, base);
+        c.drawPath(p, dark);
+        c.drawCircle(Offset(x + 9, base - hgt - 3), 3, Paint()..color = th.accent.withValues(alpha: 0.6));
+      }
+  }
+  // fog band on the horizon
+  c.drawRect(
+    Rect.fromLTWH(0, hz - 10, kWidth, 16),
+    Paint()..shader = Gradient.linear(Offset(0, hz - 10), Offset(0, hz + 6), [th.fog.withValues(alpha: 0), th.fog.withValues(alpha: 0.5)]),
+  );
+}
+
+void _deadTree(Canvas c, double x, double base, double h, Paint p) {
+  final path = Path()
+    ..moveTo(x - 2, base)
+    ..lineTo(x - 1, base - h * 0.6)
+    ..lineTo(x - h * 0.25, base - h * 0.75)
+    ..moveTo(x - 1, base - h * 0.5)
+    ..lineTo(x + h * 0.22, base - h * 0.85)
+    ..moveTo(x - 1, base - h * 0.6)
+    ..lineTo(x + 1, base - h);
+  c.drawPath(path, p..style = PaintingStyle.stroke..strokeWidth = 2.5..strokeCap = StrokeCap.round);
+  p.style = PaintingStyle.fill;
+}
+
+void _cross(Canvas c, double x, double y, Paint p) {
+  c.drawRect(Rect.fromLTWH(x - 1.5, y - 10, 3, 10), p);
+  c.drawRect(Rect.fromLTWH(x - 5, y - 8, 10, 3), p);
+}
+
+void drawGround(Canvas c, AreaTheme th, double hz, double h) {
+  c.drawRect(
+    Rect.fromLTWH(0, hz, kWidth, h - hz),
+    Paint()..shader = Gradient.linear(Offset(0, hz), Offset(0, h), [th.ground, th.ground.withValues(alpha: 0.92)]),
+  );
+  // lane lines converging to the horizon
+  final line = Paint()
+    ..color = th.fog.withValues(alpha: 0.16)
+    ..strokeWidth = 1;
+  for (var i = 1; i < 5; i++) {
+    final xb = i * kWidth / 5;
+    final xt = kWidth / 2 + (xb - kWidth / 2) * 0.35;
+    c.drawLine(Offset(xt, hz), Offset(xb, h), line);
+  }
+  for (var i = 0; i < 6; i++) {
+    final f = i / 6;
+    final y = hz + math.pow(f, 1.7) * (h - hz);
+    c.drawLine(Offset(0, y), Offset(kWidth, y), line..color = th.fog.withValues(alpha: 0.08));
+  }
+}
+
+// ---------- zombies ----------
+void drawZombie(Canvas c, Zombie z, double scale, double t) {
+  c.save();
+  c.translate(z.x, z.y);
+  c.scale(scale);
+  final walk = math.sin(z.wob) * 0.5;
+  final bodyH = z.body == 'fat' ? 0.9 : (z.body == 'tall' ? 1.25 : 1.0);
+  final hover = z.fly ? -8 + math.sin(t * 3 + z.wob) * 2 : 0.0;
+
+  // shadow
+  c.drawOval(Rect.fromCenter(center: Offset(0, z.r * 0.15), width: z.r * 1.5, height: z.r * 0.5), Paint()..color = const Color(0x55000000));
+
+  c.translate(0, hover);
+  final skin = Paint()..color = z.hitFlash > 0 ? const Color(0xFFFFFFFF) : z.skin;
+  final cloth = Paint()..color = z.cloth;
+  final r = z.r;
+
+  if (z.fly) {
+    // tattered floating body
+    final path = Path()
+      ..moveTo(-r * 0.6, -r * 2.4 * bodyH)
+      ..quadraticBezierTo(-r * 0.9, -r, -r * 0.4 + math.sin(z.wob) * 2, 0)
+      ..lineTo(0, -r * 0.4)
+      ..lineTo(r * 0.3, 0)
+      ..quadraticBezierTo(r * 0.9, -r, r * 0.6, -r * 2.4 * bodyH)
+      ..close();
+    c.drawPath(path, cloth);
+    c.drawCircle(Offset(0, -r * 2.6 * bodyH), r * 0.55, skin);
+    _eyes(c, 0, -r * 2.65 * bodyH, r * 0.55);
+  } else {
+    // legs
+    final legSwing = z.body == 'crawler' ? 0.0 : walk * r * 0.5;
+    c.drawRect(Rect.fromLTWH(-r * 0.35 + legSwing, -r * 0.7, r * 0.28, r * 0.8), cloth);
+    c.drawRect(Rect.fromLTWH(r * 0.08 - legSwing, -r * 0.7, r * 0.28, r * 0.8), cloth);
+    // body
+    final bodyRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(-r * 0.55, -r * 2.1 * bodyH, r * 1.1, r * 1.45 * bodyH),
+      Radius.circular(r * 0.3),
+    );
+    c.drawRRect(bodyRect, cloth);
+    // arms reaching forward
+    c.drawRect(Rect.fromLTWH(-r * 0.95, -r * 1.9 * bodyH + walk * 2, r * 0.45, r * 0.22), skin);
+    c.drawRect(Rect.fromLTWH(r * 0.5, -r * 1.9 * bodyH - walk * 2, r * 0.45, r * 0.22), skin);
+    // head
+    final headY = -r * 2.4 * bodyH;
+    c.drawCircle(Offset(0, headY), r * 0.55, skin);
+    _eyes(c, 0, headY - r * 0.05, r * 0.55);
+    // mouth
+    c.drawRect(Rect.fromLTWH(-r * 0.2, headY + r * 0.25, r * 0.4, r * 0.1), Paint()..color = const Color(0xFF3A0A0A));
+    _accessory(c, z, r, headY, bodyH);
+  }
+
+  if (z.phase) {
+    c.drawCircle(Offset.zero, r * 2.6, Paint()..color = const Color(0x2264B4F0));
+  }
+  if (z.slow > 0) {
+    c.drawCircle(Offset.zero, r * 2.4, Paint()..color = const Color(0x334CC9F0));
+  }
+  c.restore();
+}
+
+void _eyes(Canvas c, double x, double y, double r) {
+  final glow = Paint()..color = const Color(0xFFFF2D2D);
+  c.drawCircle(Offset(x - r * 0.25, y), r * 0.13, glow);
+  c.drawCircle(Offset(x + r * 0.25, y), r * 0.13, glow);
+}
+
+void _accessory(Canvas c, Zombie z, double r, double headY, double bodyH) {
+  final dark = Paint()..color = const Color(0xFF2B2D42);
+  switch (z.acc) {
+    case 'helmet':
+      c.drawArc(Rect.fromCircle(center: Offset(0, headY), radius: r * 0.62), math.pi, math.pi, false, dark..style = PaintingStyle.stroke..strokeWidth = 3);
+      dark.style = PaintingStyle.fill;
+    case 'cone':
+      final p = Path()
+        ..moveTo(-r * 0.5, headY - r * 0.3)
+        ..lineTo(0, headY - r * 1.3)
+        ..lineTo(r * 0.5, headY - r * 0.3)
+        ..close();
+      c.drawPath(p, Paint()..color = const Color(0xFFF77F00));
+    case 'shield':
+      c.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(-r * 0.5, -r * 1.8 * bodyH, r * 1.0, r * 1.2), Radius.circular(3)),
+        Paint()..color = const Color(0xFF8D99AE),
+      );
+      c.drawRect(Rect.fromLTWH(-r * 0.35, -r * 1.6 * bodyH, r * 0.7, r * 0.12), Paint()..color = const Color(0xFF5C677D));
+    case 'bomb':
+      c.drawCircle(Offset(r * 0.3, -r * 1.1), r * 0.35, Paint()..color = const Color(0xFFC1121F));
+      c.drawRect(Rect.fromLTWH(r * 0.3, -r * 1.55, r * 0.08, r * 0.2), dark);
+    case 'horn':
+      final p = Path()
+        ..moveTo(-r * 0.4, headY - r * 0.45)
+        ..lineTo(-r * 0.8, headY - r * 1.0)
+        ..lineTo(-r * 0.2, headY - r * 0.55)
+        ..close();
+      c.drawPath(p, dark);
+      final p2 = Path()
+        ..moveTo(r * 0.4, headY - r * 0.45)
+        ..lineTo(r * 0.8, headY - r * 1.0)
+        ..lineTo(r * 0.2, headY - r * 0.55)
+        ..close();
+      c.drawPath(p2, dark);
+    case 'cape':
+      final p = Path()
+        ..moveTo(-r * 0.5, -r * 1.9 * bodyH)
+        ..lineTo(-r * 0.8, -r * 0.2)
+        ..lineTo(r * 0.8, -r * 0.2)
+        ..lineTo(r * 0.5, -r * 1.9 * bodyH)
+        ..close();
+      c.drawPath(p, Paint()..color = const Color(0xFF3C096C));
+    case 'crown':
+      final p = Path()
+        ..moveTo(-r * 0.45, headY - r * 0.45)
+        ..lineTo(-r * 0.45, headY - r * 0.9)
+        ..lineTo(-r * 0.22, headY - r * 0.62)
+        ..lineTo(0, headY - r * 1.0)
+        ..lineTo(r * 0.22, headY - r * 0.62)
+        ..lineTo(r * 0.45, headY - r * 0.9)
+        ..lineTo(r * 0.45, headY - r * 0.45)
+        ..close();
+      c.drawPath(p, Paint()..color = const Color(0xFFFFD60A));
+  }
+}
+
+// ---------- soldier ----------
+void drawSoldier(Canvas c, double x, double y, Profile profile, double t, {bool dead = false}) {
+  final skin = profile.skinData;
+  c.save();
+  c.translate(x, y);
+  if (dead) c.rotate(1.4);
+  // shadow
+  c.drawOval(Rect.fromCenter(center: Offset(0, 6), width: 34, height: 10), Paint()..color = const Color(0x66000000));
+  final bodyPaint = Paint()..color = skin.body;
+  final trimPaint = Paint()..color = skin.trim;
+  if (skin.aura) {
+    c.drawCircle(Offset(0, -20), 26, Paint()..color = skin.trim.withValues(alpha: 0.25));
+  }
+  // legs
+  c.drawRect(const Rect.fromLTWH(-8, -12, 6, 14), trimPaint);
+  c.drawRect(const Rect.fromLTWH(2, -12, 6, 14), trimPaint);
+  // torso
+  c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-10, -34, 20, 24), const Radius.circular(4)), bodyPaint);
+  // arms holding the gun
+  c.drawRect(const Rect.fromLTWH(-13, -30, 6, 12), bodyPaint);
+  c.drawRect(const Rect.fromLTWH(7, -30, 6, 12), bodyPaint);
+  // head
+  c.drawCircle(const Offset(0, -40), 7, Paint()..color = const Color(0xFFC6A27E));
+  // helmet
+  c.drawArc(Rect.fromCircle(center: const Offset(0, -41), radius: 8), math.pi, math.pi, true, bodyPaint);
+  // gun pointing up
+  c.drawRect(const Rect.fromLTWH(-1.5, -58, 3, 20), Paint()..color = const Color(0xFF343A40));
+  c.drawRect(const Rect.fromLTWH(-2.5, -44, 5, 6), trimPaint);
+  // muzzle glow
+  if (math.sin(t * 20) > 0.6) {
+    c.drawCircle(const Offset(0, -59), 3, Paint()..color = const Color(0xAAFFD60A));
+  }
+  c.restore();
+}
+
+// ---------- wall ----------
+void drawWall(Canvas c, int tier, double hpFrac, double width, double h) {
+  final wt = wallForTier(tier);
+  final x0 = 0.0;
+  final y = kWallY - h;
+  final rect = Rect.fromLTWH(x0, y, width, h);
+  c.save();
+  switch (wt.style) {
+    case 0: // fence
+      for (var i = 0; i < 10; i++) {
+        final x = i * width / 10 + 4;
+        c.drawRect(Rect.fromLTWH(x, y - 8, 8, h + 8), Paint()..color = i.isEven ? wt.a : wt.b);
+        final p = Path()
+          ..moveTo(x, y - 8)
+          ..lineTo(x + 4, y - 16)
+          ..lineTo(x + 8, y - 8)
+          ..close();
+        c.drawPath(p, Paint()..color = wt.a);
+      }
+      c.drawRect(Rect.fromLTWH(0, y + h * 0.4, width, 5), Paint()..color = wt.b);
+    case 1: // sandbags
+      for (var row = 0; row < 3; row++) {
+        for (var i = 0; i < 12; i++) {
+          final x = i * width / 12 + (row.isOdd ? width / 24 : 0);
+          c.drawRRect(
+            RRect.fromRectAndRadius(Rect.fromLTWH(x, y + row * h / 3, width / 12 - 2, h / 3 - 1), const Radius.circular(4)),
+            Paint()..color = row.isEven ? wt.a : wt.b,
+          );
+        }
+      }
+    case 2: // masonry
+      c.drawRect(rect, Paint()..color = wt.b);
+      for (var row = 0; row < 4; row++) {
+        for (var i = 0; i < 8; i++) {
+          final x = i * width / 8 + (row.isOdd ? width / 16 : 0);
+          c.drawRect(Rect.fromLTWH(x + 1, y + row * h / 4 + 1, width / 8 - 2, h / 4 - 2), Paint()..color = wt.a);
+        }
+      }
+    case 3: // barrier
+      c.drawRect(rect, Paint()..color = wt.b);
+      for (var i = 0; i < 5; i++) {
+        c.drawRect(Rect.fromLTWH(i * width / 5 + 2, y + 4, width / 5 - 4, h - 8), Paint()..color = wt.a);
+      }
+      c.drawRect(Rect.fromLTWH(0, y + h * 0.5 - 2, width, 4), Paint()..color = wt.b);
+    case 4: // plates
+      c.drawRect(rect, Paint()..color = wt.b);
+      for (var i = 0; i < 6; i++) {
+        final r = RRect.fromRectAndRadius(Rect.fromLTWH(i * width / 6 + 2, y + 2, width / 6 - 4, h - 4), const Radius.circular(3));
+        c.drawRRect(r, Paint()..color = wt.a);
+        for (var k = 0; k < 2; k++) {
+          c.drawCircle(Offset(i * width / 6 + 8, y + 8 + k * (h - 16)), 1.5, Paint()..color = wt.b);
+        }
+      }
+    case 5: // bunker
+      c.drawRect(rect, Paint()..color = wt.b);
+      c.drawRect(Rect.fromLTWH(0, y, width, 6), Paint()..color = wt.a);
+      for (var i = 0; i < 4; i++) {
+        c.drawRect(Rect.fromLTWH(i * width / 4 + 4, y + 10, width / 4 - 8, 6), Paint()..color = wt.a.withValues(alpha: 0.7));
+      }
+      c.drawRect(Rect.fromLTWH(0, y + h - 5, width, 5), Paint()..color = wt.a);
+    case 6: // energy
+      c.drawRect(rect, Paint()..color = wt.b.withValues(alpha: 0.35));
+      final glow = Paint()
+        ..color = wt.a.withValues(alpha: 0.8)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2;
+      for (var i = 0; i < 5; i++) {
+        final yy = y + i * h / 5;
+        c.drawLine(Offset(0, yy), Offset(width, yy), glow..color = wt.a.withValues(alpha: 0.3 + i * 0.1));
+      }
+      c.drawRect(rect, glow..strokeWidth = 3);
+  }
+  // damage overlay
+  if (hpFrac < 0.99) {
+    c.drawRect(
+      Rect.fromLTWH(0, y, width * (1 - hpFrac), h),
+      Paint()..color = const Color(0x66000000),
+    );
+    final crackP = Paint()
+      ..color = const Color(0xAA000000)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final n = ((1 - hpFrac) * 10).round();
+    for (var i = 0; i < n; i++) {
+      final cx = Hash.unit(i * 3 + 1) * width;
+      final cy = y + Hash.unit(i * 7 + 2) * h;
+      final p = Path()
+        ..moveTo(cx, cy)
+        ..lineTo(cx + 6, cy + 5)
+        ..lineTo(cx + 2, cy + 12)
+        ..lineTo(cx + 9, cy + 14);
+      c.drawPath(p, crackP);
+    }
+  }
+  c.restore();
+}
+
+// ---------- turrets ----------
+void drawTurret(Canvas c, double x, double t) {
+  c.save();
+  c.translate(x, kWallY);
+  c.drawRect(const Rect.fromLTWH(-8, -16, 16, 16), Paint()..color = const Color(0xFF495057));
+  c.drawCircle(Offset.zero, 8, Paint()..color = const Color(0xFF6C757D));
+  c.save();
+  c.rotate(math.sin(t * 1.7) * 0.2);
+  c.drawRect(const Rect.fromLTWH(-2, -30, 4, 16), Paint()..color = const Color(0xFF343A40));
+  c.restore();
+  c.drawCircle(const Offset(0, -18), 3, Paint()..color = const Color(0xFFFFD60A));
+  c.restore();
+}
+
+// ---------- gate ----------
+void drawGate(Canvas c, Gate g, double hpFrac) {
+  final rect = Rect.fromLTWH(g.x, g.y, g.w, g.h);
+  c.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(6)), Paint()..color = const Color(0x554CC9F0));
+  c.drawRRect(
+    RRect.fromRectAndRadius(rect, const Radius.circular(6)),
+    Paint()
+      ..color = const Color(0xFFBDE0FE)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2,
+  );
+  // shine
+  final shine = Path()
+    ..moveTo(g.x + g.w * 0.15, g.y + 6)
+    ..lineTo(g.x + g.w * 0.45, g.y + 6)
+    ..lineTo(g.x + g.w * 0.2, g.y + g.h - 6)
+    ..lineTo(g.x + g.w * 0.05, g.y + g.h - 6)
+    ..close();
+  c.drawPath(shine, Paint()..color = const Color(0x33FFFFFF));
+  final label = switch (g.kind) {
+    'heal' => '+HP',
+    'coins' => 'COIN',
+    'nuke' => 'NUKE',
+    'buff' => 'x2',
+    _ => 'ICE',
+  };
+  final tp = textPainter(label, const Color(0xFFFFFFFF), 11);
+  tp.paint(c, Offset(g.x + g.w / 2 - tp.width / 2, g.y + g.h / 2 - tp.height / 2));
+  if (hpFrac < 1) {
+    c.drawRect(
+      Rect.fromLTWH(g.x, g.y + g.h - 3, g.w * hpFrac, 3),
+      Paint()..color = const Color(0xFF4CC9F0),
+    );
+  }
+  final cracks = ((1 - hpFrac) * 5).round();
+  final cp = Paint()
+    ..color = const Color(0xAAFFFFFF)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1;
+  for (var i = 0; i < cracks; i++) {
+    final x = g.x + Hash.unit(i * 11) * g.w;
+    final p = Path()
+      ..moveTo(x, g.y + 4)
+      ..lineTo(x + 4, g.y + g.h * 0.5)
+      ..lineTo(x - 2, g.y + g.h - 4);
+    c.drawPath(p, cp);
+  }
+}

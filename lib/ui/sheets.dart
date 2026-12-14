@@ -1,0 +1,622 @@
+// Modal sheets: store, lucky wheel, daily rewards, skins, lore and settings.
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../data/levels.dart';
+import '../data/weapons.dart';
+import '../data/world.dart';
+import '../data/zombies.dart';
+import '../meta/profile.dart';
+import 'widgets.dart';
+
+const int kWheelCost = 5;
+const Duration kWheelCooldown = Duration(hours: 4);
+
+bool wheelReady(Profile p) =>
+    DateTime.now().millisecondsSinceEpoch - p.wheelFreeAt > kWheelCooldown.inMilliseconds;
+
+void showStore(BuildContext context, Profile p) {
+  _show(context, (_) => _StoreSheet(p: p));
+}
+
+void showWheel(BuildContext context, Profile p) {
+  _show(context, (_) => _WheelSheet(p: p));
+}
+
+void showDaily(BuildContext context, Profile p) {
+  _show(context, (_) => _DailySheet(p: p));
+}
+
+void showSkins(BuildContext context, Profile p) {
+  _show(context, (_) => _SkinsSheet(p: p));
+}
+
+void showSettings(BuildContext context, Profile p) {
+  _show(context, (_) => _SettingsSheet(p: p));
+}
+
+void showLore(BuildContext context, Profile p) {
+  _show(context, (_) => _LoreSheet(p: p));
+}
+
+void _show(BuildContext context, Widget Function(BuildContext) builder) {
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: builder,
+  );
+}
+
+class _SheetBase extends StatelessWidget {
+  const _SheetBase({required this.title, required this.color, required this.child});
+  final String title;
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(10, 60, 10, 10),
+      decoration: BoxDecoration(
+        color: kPanel,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.5), width: 2),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+              child: Row(
+                children: [
+                  Text(title, style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: 1.2)),
+                  const Spacer(),
+                  IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close, color: Colors.white70)),
+                ],
+              ),
+            ),
+            Flexible(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(14, 0, 14, 14), child: child)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------- store ----------
+class _StoreSheet extends StatelessWidget {
+  const _StoreSheet({required this.p});
+  final Profile p;
+
+  @override
+  Widget build(BuildContext context) {
+    final coinPacks = [
+      ('POUCH', 10, 2),
+      ('BAG', 25, 6),
+      ('CHEST', 60, 16),
+      ('VAULT', 150, 45),
+    ];
+    return AnimatedBuilder(
+      animation: p,
+      builder: (context, _) => _SheetBase(
+        title: 'STORE',
+        color: kGold,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CurrencyChip(icon: Icons.monetization_on, value: p.coins, color: kGold),
+                const SizedBox(width: 8),
+                CurrencyChip(icon: Icons.diamond, value: p.gems, color: kGem),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const Text('COINS FOR GEMS', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 1)),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                for (final pack in coinPacks) ...[
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        if (p.gems >= pack.$2) {
+                          p.grantGems(-pack.$2);
+                          final coins = (Profile.killCoins(p.level) * pack.$3).round();
+                          p.grantCoins(coins);
+                        }
+                      },
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 6),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: p.gems >= pack.$2 ? kPanel2 : kPanel2.withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: p.gems >= pack.$2 ? kGem.withValues(alpha: 0.6) : Colors.white12),
+                        ),
+                        child: Column(
+                          children: [
+                            Icon(Icons.monetization_on, color: p.gems >= pack.$2 ? kGold : Colors.white30, size: 22),
+                            const SizedBox(height: 4),
+                            Text(pack.$1, style: TextStyle(color: p.gems >= pack.$2 ? Colors.white : Colors.white38, fontWeight: FontWeight.w900, fontSize: 9)),
+                            const SizedBox(height: 2),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.diamond, size: 10, color: p.gems >= pack.$2 ? kGem : Colors.white30),
+                                Text(' ${pack.$2}', style: TextStyle(color: p.gems >= pack.$2 ? kGem : Colors.white30, fontWeight: FontWeight.w900, fontSize: 11)),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: kPanel2, borderRadius: BorderRadius.circular(10)),
+              child: const Row(
+                children: [
+                  Icon(Icons.info_outline, color: Colors.white38, size: 16),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Gem purchases are not connected in this build. Earn gems from the wheel, daily reward and gates.',
+                      style: TextStyle(color: Colors.white38, fontSize: 10),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------- wheel ----------
+class _WheelSheet extends StatefulWidget {
+  const _WheelSheet({required this.p});
+  final Profile p;
+  @override
+  State<_WheelSheet> createState() => _WheelSheetState();
+}
+
+class _WheelSheetState extends State<_WheelSheet> {
+  bool spinning = false;
+  String? result;
+  double angle = 0;
+
+  Profile get p => widget.p;
+
+  void _spin() {
+    if (spinning) return;
+    final free = wheelReady(p);
+    if (!free && p.gems < kWheelCost) return;
+    if (!free) p.grantGems(-kWheelCost);
+    setState(() {
+      spinning = true;
+      result = null;
+    });
+    final prize = p.spinWheel();
+    final target = angle + math.pi * 2 * 3 + math.pi / 2 + math.Random().nextDouble() * math.pi;
+    final t0 = angle;
+    var t = 0.0;
+    const dur = 1.6;
+    void step() {
+      t += 1 / 60;
+      final f = (t / dur).clamp(0.0, 1.0);
+      final e = 1 - math.pow(1 - f, 3).toDouble();
+      setState(() => angle = t0 + (target - t0) * e);
+      if (f < 1) {
+        Future<void>.delayed(const Duration(milliseconds: 16), step);
+      } else {
+        setState(() {
+          spinning = false;
+          result = prize['label'] as String;
+        });
+      }
+    }
+
+    step();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final free = wheelReady(p);
+    return AnimatedBuilder(
+      animation: p,
+      builder: (context, _) => _SheetBase(
+        title: 'LUCKY WHEEL',
+        color: kPurple,
+        child: Column(
+          children: [
+            SizedBox(
+              height: 190,
+              child: Center(
+                child: Transform.rotate(
+                  angle: angle,
+                  child: CustomPaint(size: const Size(180, 180), painter: _WheelPainter(p)),
+                ),
+              ),
+            ),
+            if (result != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('YOU WON $result', style: const TextStyle(color: kGold, fontWeight: FontWeight.w900, fontSize: 16)),
+              ),
+            const SizedBox(height: 10),
+            ChunkyButton(
+              label: spinning
+                  ? 'SPINNING...'
+                  : free
+                      ? 'FREE SPIN'
+                      : 'SPIN - $kWheelCost GEMS',
+              color: kPurple,
+              enabled: !spinning && (free || p.gems >= kWheelCost),
+              onTap: _spin,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              free ? 'One free spin every 4 hours.' : 'Next free spin in ${_cooldownText(p)}.',
+              style: const TextStyle(color: Colors.white38, fontSize: 10),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _cooldownText(Profile p) {
+    final left = kWheelCooldown.inMilliseconds - (DateTime.now().millisecondsSinceEpoch - p.wheelFreeAt);
+    if (left <= 0) return 'now';
+    final m = (left / 60000).ceil();
+    return m >= 60 ? '${(m / 60).ceil()}h' : '${m}m';
+  }
+}
+
+class _WheelPainter extends CustomPainter {
+  _WheelPainter(this.p);
+  final Profile p;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final r = size.width / 2;
+    const cols = [Color(0xFF7B2CBF), Color(0xFF3A0CA3), Color(0xFF9D4EDD), Color(0xFF240046), Color(0xFF5A189A), Color(0xFF10002B)];
+    final n = Profile.wheelPrizes.length;
+    for (var i = 0; i < n; i++) {
+      final a0 = i / n * math.pi * 2;
+      final a1 = (i + 1) / n * math.pi * 2;
+      final path = Path()
+        ..moveTo(c.dx, c.dy)
+        ..arcTo(Rect.fromCircle(center: c, radius: r), a0, a1 - a0, false)
+        ..close();
+      canvas.drawPath(path, Paint()..color = cols[i % cols.length]);
+      final mid = (a0 + a1) / 2;
+      final label = Profile.wheelPrizes[i]['label'] as String;
+      final tp = TextPainter(
+        text: TextSpan(text: label, style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      canvas.save();
+      canvas.translate(c.dx + math.cos(mid) * r * 0.62, c.dy + math.sin(mid) * r * 0.62);
+      canvas.rotate(mid + math.pi / 2);
+      tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+      canvas.restore();
+    }
+    canvas.drawCircle(c, r + 3, Paint()
+      ..color = kGold
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4);
+    // pointer
+    final pointer = Path()
+      ..moveTo(c.dx - 8, 4)
+      ..lineTo(c.dx + 8, 4)
+      ..lineTo(c.dx, 24)
+      ..close();
+    canvas.drawPath(pointer, Paint()..color = kGold);
+    canvas.drawCircle(c, 10, Paint()..color = kGold);
+  }
+
+  @override
+  bool shouldRepaint(covariant _WheelPainter old) => true;
+}
+
+// ---------- daily ----------
+class _DailySheet extends StatelessWidget {
+  const _DailySheet({required this.p});
+  final Profile p;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: p,
+      builder: (context, _) {
+        final available = p.dailyAvailable;
+        return _SheetBase(
+          title: 'DAILY REWARD',
+          color: kGreen,
+          child: Column(
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (var i = 0; i < Profile.dailyRewards.length; i++)
+                    Container(
+                      width: 90,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: BoxDecoration(
+                        color: i == p.dailyStreak % 7 && available ? kGreen.withValues(alpha: 0.2) : kPanel2,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: i == p.dailyStreak % 7 && available ? kGreen : Colors.white12),
+                      ),
+                      child: Column(
+                        children: [
+                          Text('DAY ${i + 1}', style: const TextStyle(color: Colors.white54, fontWeight: FontWeight.w800, fontSize: 9)),
+                          const SizedBox(height: 4),
+                          if (Profile.dailyRewards[i].containsKey('coins'))
+                            Text(
+                              'x${Profile.dailyRewards[i]['coins']}',
+                              style: const TextStyle(color: kGold, fontWeight: FontWeight.w900, fontSize: 13),
+                            ),
+                          if (Profile.dailyRewards[i].containsKey('gems'))
+                            Text(
+                              '${Profile.dailyRewards[i]['gems']} GEMS',
+                              style: const TextStyle(color: kGem, fontWeight: FontWeight.w900, fontSize: 10),
+                            ),
+                          const SizedBox(height: 2),
+                          Text(
+                            Profile.dailyRewards[i].containsKey('coins') ? 'INCOME' : '',
+                            style: const TextStyle(color: Colors.white24, fontSize: 7),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              ChunkyButton(
+                label: available ? 'CLAIM DAY ${p.dailyStreak % 7 + 1}' : 'COME BACK TOMORROW',
+                color: kGreen,
+                enabled: available,
+                onTap: () {
+                  if (p.claimDaily() != null && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Daily reward claimed')));
+                  }
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+// ---------- skins ----------
+class _SkinsSheet extends StatelessWidget {
+  const _SkinsSheet({required this.p});
+  final Profile p;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: p,
+      builder: (context, _) => _SheetBase(
+        title: 'SOLDIER SKINS',
+        color: kBlue,
+        child: Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (var i = 0; i < kSkins.length; i++)
+              GestureDetector(
+                onTap: () => p.buySkin(i),
+                child: Container(
+                  width: 96,
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: p.skin == i ? kBlue.withValues(alpha: 0.2) : kPanel2,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: p.skin == i ? kBlue : Colors.white12),
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 46,
+                        decoration: BoxDecoration(color: kSkins[i].body, borderRadius: BorderRadius.circular(8), boxShadow: kSkins[i].aura ? [BoxShadow(color: kSkins[i].trim, blurRadius: 12)] : null),
+                        child: Icon(Icons.person, color: kSkins[i].trim, size: 30),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(kSkins[i].name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 9)),
+                      const SizedBox(height: 3),
+                      if (p.ownedSkins.contains(i))
+                        Text(p.skin == i ? 'EQUIPPED' : 'TAP TO WEAR', style: const TextStyle(color: kGreen, fontSize: 8, fontWeight: FontWeight.w800))
+                      else
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: kSkins[i].priceGems > 0
+                              ? [
+                                  const Icon(Icons.diamond, size: 10, color: kGem),
+                                  Text(' ${kSkins[i].priceGems}', style: const TextStyle(color: kGem, fontWeight: FontWeight.w900, fontSize: 10)),
+                                ]
+                              : [
+                                  const Icon(Icons.monetization_on, size: 10, color: kGold),
+                                  Text(' ${kSkins[i].priceCoins}', style: const TextStyle(color: kGold, fontWeight: FontWeight.w900, fontSize: 10)),
+                                ],
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------- lore ----------
+class _LoreSheet extends StatelessWidget {
+  const _LoreSheet({required this.p});
+  final Profile p;
+
+  @override
+  Widget build(BuildContext context) {
+    final area = levelSpec(p.level).area;
+    final seen = kZombies.where((z) => z.from <= area + 1).toList();
+    return _SheetBase(
+      title: 'THE HORDE FILE',
+      color: kRed,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('ZOMBIES MET', style: TextStyle(color: Colors.white54, fontWeight: FontWeight.w800, fontSize: 10, letterSpacing: 1)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (var i = 0; i < kZombies.length; i++)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: i < seen.length ? kPanel2 : kPanel2.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: i < seen.length ? kRed.withValues(alpha: 0.5) : Colors.white10),
+                  ),
+                  child: Text(
+                    i < seen.length ? kZombies[i].name : '???',
+                    style: TextStyle(color: i < seen.length ? Colors.white : Colors.white24, fontWeight: FontWeight.w800, fontSize: 10),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Text('WEAPONS FOUND', style: TextStyle(color: Colors.white54, fontWeight: FontWeight.w800, fontSize: 10, letterSpacing: 1)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (var i = 0; i < kWeapons.length; i++)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: i <= area ? kPanel2 : kPanel2.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: i <= area ? kWeapons[i].color.withValues(alpha: 0.6) : Colors.white10),
+                  ),
+                  child: Text(
+                    i <= area ? kWeapons[i].name : '???',
+                    style: TextStyle(color: i <= area ? Colors.white : Colors.white24, fontWeight: FontWeight.w800, fontSize: 10),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Text('BOSSES', style: TextStyle(color: Colors.white54, fontWeight: FontWeight.w800, fontSize: 10, letterSpacing: 1)),
+          const SizedBox(height: 6),
+          for (var i = 0; i < kBosses.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                children: [
+                  Icon(Icons.warning_rounded, size: 12, color: i <= area ~/ 10 ? kRed : Colors.white12),
+                  const SizedBox(width: 5),
+                  Text(
+                    i <= area ~/ 10 ? kBosses[i].name : '???',
+                    style: TextStyle(color: i <= area ~/ 10 ? Colors.white : Colors.white24, fontWeight: FontWeight.w800, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------- settings ----------
+class _SettingsSheet extends StatelessWidget {
+  const _SettingsSheet({required this.p});
+  final Profile p;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: p,
+      builder: (context, _) => _SheetBase(
+        title: 'SETTINGS',
+        color: kBlue,
+        child: Column(
+          children: [
+            SwitchListTile(
+              value: p.sound,
+              onChanged: (v) {
+                p.update(() => p.sound = v);
+              },
+              title: const Text('SOUND EFFECTS', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+              activeThumbColor: kGreen,
+              contentPadding: EdgeInsets.zero,
+            ),
+            SwitchListTile(
+              value: p.music,
+              onChanged: (v) {
+                p.update(() => p.music = v);
+              },
+              title: const Text('MUSIC', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+              activeThumbColor: kGreen,
+              contentPadding: EdgeInsets.zero,
+            ),
+            SwitchListTile(
+              value: p.haptics,
+              onChanged: (v) {
+                p.update(() => p.haptics = v);
+              },
+              title: const Text('HAPTICS', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+              activeThumbColor: kGreen,
+              contentPadding: EdgeInsets.zero,
+            ),
+            const Divider(color: Colors.white12),
+            ChunkyButton(
+              label: 'RESET PROGRESS',
+              color: kRed,
+              onTap: () async {
+                final ok = await showDialog<bool>(
+                  context: context,
+                  builder: (_) => AlertDialog(
+                    backgroundColor: kPanel,
+                    title: const Text('Reset everything?', style: TextStyle(color: Colors.white)),
+                    content: const Text('This deletes your level, coins, gems and upgrades.', style: TextStyle(color: Colors.white70)),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('CANCEL')),
+                      TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('RESET', style: TextStyle(color: kRed))),
+                    ],
+                  ),
+                );
+                if (ok == true) await p.reset();
+              },
+            ),
+            const SizedBox(height: 10),
+            const Text('MORTMURE v1.0.0', style: TextStyle(color: Colors.white38, fontSize: 10)),
+            const SizedBox(height: 2),
+            const Text('Hold the line. Feed the wall.', style: TextStyle(color: Colors.white24, fontSize: 9)),
+          ],
+        ),
+      ),
+    );
+  }
+}

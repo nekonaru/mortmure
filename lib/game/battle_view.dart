@@ -1,0 +1,442 @@
+// Battle screen: game loop, input, HUD and end-of-battle flows.
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
+
+import '../core.dart';
+import '../audio/sound.dart';
+import '../data/levels.dart';
+import '../meta/profile.dart';
+import 'art.dart';
+import 'battle.dart';
+
+class BattleScreen extends StatefulWidget {
+  const BattleScreen({super.key, required this.profile, required this.level, required this.onExit});
+  final Profile profile;
+  final int level;
+  final VoidCallback onExit;
+
+  @override
+  State<BattleScreen> createState() => _BattleScreenState();
+}
+
+class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderStateMixin {
+  late final Ticker _ticker;
+  Battle? _battle;
+  Duration _last = Duration.zero;
+  bool paused = false;
+  bool settled = false;
+  int revives = 0;
+  double s = 1;
+  double time = 0;
+
+  Battle get battle => _battle!;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker(_tick)..start();
+    widget.profile.save();
+    Sound.i.music('battle');
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  void _tick(Duration elapsed) {
+    final dt = _last == Duration.zero ? 0.016 : (elapsed - _last).inMicroseconds / 1e6;
+    _last = elapsed;
+    final step = math.min(dt, 0.05);
+    time += step;
+    if (!paused && _battle != null) {
+      battle.update(step);
+      if (battle.state != 'play' && !settled) {
+        settled = true;
+        if (battle.state == 'won') {
+          widget.profile.grantCoins(battle.coinsEarned + battle.winBonus);
+          widget.profile.winLevel(widget.level, kills: battle.kills);
+          if (widget.profile.haptics) HapticFeedback.mediumImpact();
+        } else {
+          widget.profile.grantCoins(battle.coinsEarned);
+          if (widget.profile.haptics) HapticFeedback.heavyImpact();
+        }
+      }
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _pauseToggle() {
+    setState(() => paused = !paused);
+  }
+
+  void _revive() {
+    if (revives >= 2) return;
+    if (revives == 1 && widget.profile.gems < 15) return;
+    if (revives == 1) widget.profile.grantGems(-15);
+    revives++;
+    battle.revive();
+    settled = false;
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF05050F),
+      body: LayoutBuilder(builder: (context, box) {
+        final vp = GameViewport(box.maxWidth, box.maxHeight);
+        s = vp.scale;
+        final h = vp.gameHeight;
+        _battle ??= Battle(spec: levelSpec(widget.level), profile: widget.profile, height: h)
+          ..onSound = (n) => Sound.i.play(n);
+        final top = (box.maxHeight - h * s) / 2;
+        return Stack(
+          children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onPanStart: (d) => _aim(d.localPosition),
+              onPanUpdate: (d) => _aim(d.localPosition),
+              child: CustomPaint(
+                size: Size(box.maxWidth, box.maxHeight),
+                painter: _BattlePainter(battle, widget.profile, time, h, s, top),
+              ),
+            ),
+            _hud(context),
+            if (battle.state == 'won') _victory(context),
+            if (battle.state == 'lost') _defeat(context),
+            if (paused) _pauseOverlay(context),
+          ],
+        );
+      }),
+    );
+  }
+
+  void _aim(Offset p) {
+    battle.setAim(p.dx / s);
+  }
+
+  Widget _hud(BuildContext context) {
+    final p = battle;
+    return SafeArea(
+      child: IgnorePointer(
+        ignoring: p.state != 'play' || paused,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+              child: Row(
+                children: [
+                  _pill('LV ${widget.level}', const Color(0xFF3A86FF)),
+                  const SizedBox(width: 6),
+                  if (p.bossSpawned) _pill('BOSS', const Color(0xFFFF4D6D)),
+                  const Spacer(),
+                  _pill('${p.coinsEarned}', const Color(0xFFB08900), icon: Icons.monetization_on),
+                  const SizedBox(width: 6),
+                  GestureDetector(
+                    onTap: _pauseToggle,
+                    child: _pill('II', const Color(0xFF495057)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Column(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: (p.wallHp / p.wallMax).clamp(0.0, 1.0),
+                      minHeight: 8,
+                      backgroundColor: const Color(0x55222233),
+                      valueColor: AlwaysStoppedAnimation(
+                        p.wallHp / p.wallMax > 0.5
+                            ? const Color(0xFF06D6A0)
+                            : (p.wallHp / p.wallMax > 0.25 ? const Color(0xFFFF9F1C) : const Color(0xFFFF4D6D)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: p.progress,
+                      minHeight: 4,
+                      backgroundColor: const Color(0x55222233),
+                      valueColor: const AlwaysStoppedAnimation(Color(0xFF7B2CBF)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Spacer(),
+            if (!widget.profile.tutorialDone)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 18),
+                child: Text(
+                  'SLIDE TO AIM - THE GUN FIRES BY ITSELF',
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _pill(String text, Color color, {IconData? icon}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(20)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: Colors.white),
+            const SizedBox(width: 4),
+          ],
+          Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 0.5)),
+        ],
+      ),
+    );
+  }
+
+  Widget _victory(BuildContext context) {
+    final total = battle.coinsEarned + battle.winBonus;
+    return _endPanel(
+      title: 'WALL HELD!',
+      color: const Color(0xFF06D6A0),
+      lines: [
+        'LEVEL ${widget.level} CLEARED',
+        '+$total COINS',
+      ],
+      buttons: [
+        _button('CONTINUE', const Color(0xFF06D6A0), () => widget.onExit()),
+      ],
+    );
+  }
+
+  Widget _defeat(BuildContext context) {
+    return _endPanel(
+      title: 'WALL DOWN',
+      color: const Color(0xFFFF4D6D),
+      lines: [
+        '${battle.kills} ZOMBIES DOWN',
+        '+${battle.coinsEarned} COINS KEPT',
+      ],
+      buttons: [
+        if (revives < 2)
+          _button(
+            revives == 0 ? 'REVIVE FREE' : 'REVIVE - 15 GEMS',
+            const Color(0xFF06D6A0),
+            _revive,
+          ),
+        const SizedBox(height: 8),
+        _button('RETRY', const Color(0xFF3A86FF), () {
+          setState(() {
+            _battle = Battle(spec: levelSpec(widget.level), profile: widget.profile, height: battle.height)
+              ..onSound = (n) => Sound.i.play(n);
+            settled = false;
+            revives = 0;
+            time = 0;
+          });
+        }),
+        const SizedBox(height: 8),
+        _button('GIVE UP', const Color(0xFF495057), () => widget.onExit()),
+      ],
+    );
+  }
+
+  Widget _pauseOverlay(BuildContext context) {
+    return _endPanel(
+      title: 'PAUSED',
+      color: const Color(0xFFADB5BD),
+      lines: const [],
+      buttons: [
+        _button('RESUME', const Color(0xFF06D6A0), _pauseToggle),
+        const SizedBox(height: 8),
+        _button('QUIT', const Color(0xFF495057), () => widget.onExit()),
+      ],
+    );
+  }
+
+  Widget _endPanel({
+    required String title,
+    required Color color,
+    required List<String> lines,
+    required List<Widget> buttons,
+  }) {
+    return Container(
+      color: const Color(0xCC05050F),
+      alignment: Alignment.center,
+      child: Container(
+        width: 280,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: const Color(0xFF15152A),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withValues(alpha: 0.6), width: 2),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(title, style: TextStyle(color: color, fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 1)),
+            const SizedBox(height: 8),
+            for (final l in lines) ...[
+              Text(l, style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 2),
+            ],
+            const SizedBox(height: 14),
+            ...buttons,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _button(String label, Color color, VoidCallback onTap) {
+    return SizedBox(
+      width: double.infinity,
+      height: 44,
+      child: FilledButton(
+        onPressed: onTap,
+        style: FilledButton.styleFrom(backgroundColor: color, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1, color: Colors.white)),
+      ),
+    );
+  }
+}
+
+// ---------- painter ----------
+class _BattlePainter extends CustomPainter {
+  _BattlePainter(this.b, this.profile, this.time, this.gameH, this.scale, this.top);
+  final Battle b;
+  final Profile profile;
+  final double time;
+  final double gameH;
+  final double scale;
+  final double top;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.translate(0, top);
+    canvas.scale(scale);
+    if (b.state == 'play') {
+      canvas.translate(math.sin(time * 60) * b.shake * 0.3, math.cos(time * 70) * b.shake * 0.3);
+    }
+    final th = b.spec.theme;
+    drawSky(canvas, th, b.hz, gameH, time);
+    drawScenery(canvas, th, b.hz);
+    drawGround(canvas, th, b.hz, gameH);
+
+    // gates behind zombies
+    for (final g in b.gates) {
+      drawGate(canvas, g, (g.hp / g.maxHp).clamp(0.0, 1.0));
+    }
+
+    // zombies sorted far to near
+    final zs = b.zombies.toList()..sort((a, c) => a.y.compareTo(c.y));
+    for (final z in zs) {
+      final p = perspective(z.y, b.hz);
+      final vis = z.phase ? (0.55 + 0.45 * z.fade) : 1.0;
+      canvas.save();
+      if (vis < 1) canvas.saveLayer(Rect.fromLTWH(0, 0, kWidth, gameH), Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: vis));
+      drawZombie(canvas, z, p * (z.isBoss ? 1.0 : 1.15), time);
+      if (vis < 1) canvas.restore();
+      canvas.restore();
+    }
+
+    // wall
+    final hpFrac = (b.wallHp / b.wallMax).clamp(0.0, 1.0);
+    drawWall(canvas, profile.wallTier, hpFrac, kWidth, kWallH);
+
+    // turrets
+    drawTurret(canvas, 60, time);
+    drawTurret(canvas, kWidth - 60, time);
+
+    // player
+    drawSoldier(canvas, b.playerX, kPlayerY, profile, time, dead: b.state == 'lost');
+
+    // shots
+    for (final s in b.shots) {
+      _drawShot(canvas, s);
+    }
+    // wells
+    for (final w in b.wells) {
+      final t = (1 - w.age / w.life).clamp(0.0, 1.0);
+      canvas.drawCircle(Offset(w.x, w.y), 26 * (0.6 + t * 0.6), Paint()..color = const Color(0x667B2CBF).withValues(alpha: t * 0.6));
+      canvas.drawCircle(Offset(w.x, w.y), 10, Paint()..color = const Color(0xCC10002B));
+    }
+    // globs
+    for (final g in b.globs) {
+      canvas.drawCircle(Offset(g.x, g.y), 5, Paint()..color = const Color(0xFF80B918));
+    }
+
+    // fx
+    b.fx.draw(canvas);
+    b.fx.drawTexts(canvas, (t, c, s) => textPainter(t, c, s));
+
+    // boss hp bar
+    for (final z in b.zombies) {
+      if (!z.isBoss) continue;
+      final w = 120.0;
+      final y = 30.0;
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(kWidth / 2 - w / 2, y, w, 8), const Radius.circular(4)), Paint()..color = const Color(0xAA000000));
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(kWidth / 2 - w / 2, y, w * (z.hp / z.maxHp).clamp(0, 1), 8), const Radius.circular(4)),
+        Paint()..color = const Color(0xFFFF4D6D),
+      );
+      final tp = textPainter(z.bossName, const Color(0xFFFFFFFF), 10);
+      tp.paint(canvas, Offset(kWidth / 2 - tp.width / 2, y + 10));
+    }
+
+    canvas.restore();
+  }
+
+  void _drawShot(Canvas canvas, Shot s) {
+    final paint = Paint()..color = s.color;
+    switch (s.kind) {
+      case 'flame':
+        canvas.drawCircle(Offset(s.x, s.y), s.radius * (0.8 + math.sin(s.age * 30) * 0.25), Paint()..color = s.color.withValues(alpha: 0.8));
+      case 'laser':
+      case 'rail':
+        canvas.drawRect(Rect.fromCenter(center: Offset(s.x, s.y), width: 3, height: 26), paint);
+      case 'rocket':
+        canvas.drawRect(Rect.fromCenter(center: Offset(s.x, s.y), width: 8, height: 12), paint);
+        canvas.drawCircle(Offset(s.x, s.y + 8), 3, Paint()..color = const Color(0xAAFF9F1C));
+      case 'grenade':
+        canvas.drawCircle(Offset(s.x, s.y), 5, paint);
+      case 'blackhole':
+        canvas.drawCircle(Offset(s.x, s.y), 7, Paint()..color = const Color(0xCC10002B));
+        canvas.drawCircle(Offset(s.x, s.y), 4, paint);
+      case 'boomerang':
+      case 'shuriken':
+        canvas.save();
+        canvas.translate(s.x, s.y);
+        canvas.rotate(s.age * 14);
+        canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: 10, height: 3), paint);
+        canvas.restore();
+      case 'spear':
+        canvas.save();
+        canvas.translate(s.x, s.y);
+        canvas.rotate(-math.pi / 2);
+        canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: 3, height: 18), paint);
+        canvas.restore();
+      case 'ion':
+        canvas.drawCircle(Offset(s.x, s.y), 5, paint);
+        canvas.drawCircle(Offset(s.x, s.y), 9, Paint()..color = s.color.withValues(alpha: 0.35));
+      default:
+        canvas.drawCircle(Offset(s.x, s.y), s.radius, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BattlePainter old) => true;
+}
