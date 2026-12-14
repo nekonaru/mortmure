@@ -40,4 +40,21 @@ void main() {
     expect(find.text('PLAY'), findsOneWidget);
     expect(find.byIcon(Icons.settings), findsOneWidget);
   });
+
+  testWidgets('battle screen runs without exceptions', (tester) async {
+    final p = Profile();
+    await tester.pumpWidget(MortmureApp(profile: p));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('PLAY'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    for (var i = 0; i < 120; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(tester.takeException(), isNull);
+    expect(find.byType(CustomPaint), findsWidgets);
+    // Dispose the battle screen (its ticker would otherwise keep running).
+    await tester.pumpWidget(const SizedBox());
+  });
 }
