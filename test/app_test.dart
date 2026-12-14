@@ -41,6 +41,23 @@ void main() {
     expect(find.byIcon(Icons.settings), findsOneWidget);
   });
 
+  testWidgets('first launch shows the intro, then the map', (tester) async {
+    final p = Profile();
+    await tester.pumpWidget(MortmureApp(profile: p));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('THE WALL IS ALL THAT IS LEFT'), findsOneWidget);
+    await tester.tap(find.text('NEXT'));
+    await tester.pumpAndSettle();
+    expect(find.text('SLIDE TO AIM'), findsOneWidget);
+    await tester.tap(find.text('NEXT'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('HOLD THE WALL'));
+    await tester.pumpAndSettle();
+    expect(find.text('PLAY'), findsOneWidget);
+    expect(p.introSeen, isTrue);
+  });
+
   testWidgets('battle screen runs without exceptions', (tester) async {
     final p = Profile()..introSeen = true;
     await tester.pumpWidget(MortmureApp(profile: p));
