@@ -24,14 +24,20 @@ class Sound {
     _profile = profile;
     if (_ready) return;
     _ready = true;
-    for (var i = 0; i < 4; i++) {
-      final p = AudioPlayer();
-      await p.setReleaseMode(ReleaseMode.stop);
-      _pool.add(p);
+    try {
+      for (var i = 0; i < 4; i++) {
+        final p = AudioPlayer();
+        await p.setReleaseMode(ReleaseMode.stop);
+        _pool.add(p);
+      }
+      _musicPlayer = AudioPlayer();
+      await _musicPlayer!.setReleaseMode(ReleaseMode.loop);
+      await _musicPlayer!.setVolume(0.35);
+    } catch (_) {
+      // Audio must never break the game (for example on an emulator without sound).
+      _pool.clear();
+      _musicPlayer = null;
     }
-    _musicPlayer = AudioPlayer();
-    await _musicPlayer!.setReleaseMode(ReleaseMode.loop);
-    await _musicPlayer!.setVolume(0.35);
   }
 
   Future<void> play(String name) async {
