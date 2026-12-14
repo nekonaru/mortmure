@@ -1,3 +1,24 @@
+## v1.1.0
+
+Gerombolan jadi lebih kuat dan gamenya lebih dalam: musuh, boss, cuaca dan boost baru.
+
+### Fitur baru
+
+- **Horde director.** Percobaan pertama yang terlalu mudah sekarang memanggil horde bonus zombie yang lebih kuat dan bernilai koin ganda.
+- **Boost retry.** Setelah gagal, percobaan berikutnya di level itu menembak sedikit lebih keras, tanpa pemberitahuan.
+- **VIP pass.** Tujuh hari seharga 150 gem: +50% koin dari setiap zombie.
+- **Doubler koin.** Roda bisa memberi 2x koin untuk tiga kemenangan berikutnya.
+- **Spin roda tambahan.** Spin iklan berhadiah (placeholder sampai ad SDK terhubung) dan golden spin seharga 10 gem yang selalu memberi koin x3.
+- **Cuaca.** Setiap tema punya lapisan cuacanya sendiri: hujan, salju, bara, kabut, spora dan lainnya.
+- **Intro.** Tiga halaman singkat saat pertama membuka game menjelaskan tembok, membidik dan upgrade.
+- **Kartu zombie baru.** Kemenangan yang memperkenalkan zombie baru menampilkan namanya sekali.
+- **Intel boss.** Horde file menampilkan kemampuan setiap boss yang sudah ditemukan.
+- **Panel admin.** Shortcut developer tersembunyi di balik long-press versi di Pengaturan.
+
+### Peningkatan
+
+- **Lebih banyak konten.** 41 senjata, 40 tipe zombie, 40 desain boss dan 13 kemampuan boss (slam, heal, shield dan curse ikut bergabung).
+
 ## v1.0.0
 
 Mortmure hadir: pertahankan tembok dari gerombolan zombie dalam game wave-defense mobile yang sepenuhnya offline.

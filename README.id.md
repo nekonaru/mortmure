@@ -54,6 +54,7 @@
 | **Geser untuk membidik** | Geser di mana saja untuk memindahkan prajuritmu; senjata menembak otomatis dengan spread-nya sendiri, jadi membidik berarti memposisikan diri |
 | **Turret** | Dua turret samping menembak sendiri, di-upgrade lewat jalurnya sendiri |
 | **Panel kaca** | Tembak panel kaca untuk memecahkannya dan mendapat heal tembok, sekantong koin, nuke, buff koin atau freeze |
+| **Horde director** | Percobaan pertama yang terlalu mudah memanggil horde bonus zombie yang lebih kuat dan bernilai koin ganda |
 | **Combo dan critical hit** | Kill beruntun menaikkan multiplier combo dengan pengumuman milestone, dan 1 dari 8 tembakan adalah crit dengan damage ganda |
 | **Revive** | Satu revive gratis per pertarungan, dan satu lagi seharga 15 gem |
 | **Siege boss** | Setiap level ke-10 memunculkan boss dengan gerakan bergilir: charge, ludah, summon, cangkang, rage, gempa, dash, regen |
@@ -62,7 +63,7 @@
 
 | Fitur | Deskripsi |
 |-------|-----------|
-| **40 senjata** | Satu senjata baru terbuka di setiap area, dari katapel berkarat sampai senjata event horizon |
+| **41 senjata** | Satu senjata baru terbuka di setiap area, dari katapel berkarat sampai senjata event horizon |
 | **15 jenis proyektil** | Tembakan lurus, bumerang yang kembali, tombak dan rail yang menembus, api, roket, granat, gravity well, beam dan petir berantai |
 | **Kelas berbeda** | Senjata lempar, tali, senapan, launcher, api dan energi masing-masing menembak dan berbunyi berbeda |
 
@@ -70,9 +71,9 @@
 
 | Fitur | Deskripsi |
 |-------|-----------|
-| **22 tipe zombie** | Runner, brute, spitter, bershield, berarmor, bomber, flyer, wraith yang memudar dan lainnya |
+| **40 tipe zombie** | Runner, brute, spitter, bershield, berarmor, bomber, flyer, wraith yang memudar dan lainnya |
 | **Perilaku nyata** | Spitter meludah ke tembok, bomber meledak saat mati, flyer dan wraith berkedip, yang berarmor menahan damage |
-| **10 desain boss** | Setiap boss membawa set gerakan berbeda, dan setelah 10 area pertama mereka kembali lebih kuat |
+| **40 desain boss** | Setiap boss membawa set gerakan berbeda dari 13 kemampuan, dan setelah 40 area pertama mereka kembali lebih kuat |
 
 ### Progresi
 
@@ -92,6 +93,7 @@
 | **Hadiah harian 7 hari** | Streak yang membayar koin sesuai pemasukan dan gem |
 | **Roda keberuntungan** | Spin gratis setiap 4 jam, atau 5 gem untuk spin tambahan |
 | **Penghasilan offline** | Koin terkumpul saat kamu pergi, hingga 2 jam |
+| **VIP pass** | Tujuh hari dengan gem: +50% koin dari setiap zombie, dan roda bisa memberi satu hari VIP |
 | **7 skin prajurit** | Skin kosmetik dengan gem atau koin, dua di antaranya punya aura menyala |
 
 ### Kreasi
@@ -101,6 +103,7 @@
 | **Seni prosedural** | Setiap zombie, boss, tembok, elemen pemandangan dan prajurit digambar dengan kode vektor, tanpa aset gambar |
 | **Audio tersintesis** | Efek suara dan dua trek musik berulang dihasilkan sebagai data WAV saat runtime |
 | **Haptics** | Umpan balik getar pada pukulan besar, memakai mesin haptic platform |
+| **Cuaca** | Setiap tema punya lapisan cuacanya sendiri: hujan, salju, bara, kabut, spora dan lainnya |
 | **Build native** | Flutter dan Dart dikompilasi AOT ke kode mesin native di Android dan iOS, bukan web view |
 
 ---
@@ -216,41 +219,41 @@ Hasilnya ada di `build/app/outputs/flutter-apk/app-release.apk`.
 
 ```
 mortmure/
-├── lib/
-│   ├── main.dart                 # entry aplikasi, theme, splash
-│   ├── core.dart                 # konstanta ruang desain, RNG, formatting
-│   ├── audio/
-│   │   └── sound.dart            # efek suara dan musik WAV tersintesis
-│   ├── data/                     # konten game statis (tanpa UI)
-│   │   ├── levels.dart           # formula level spec dan rencana spawn
-│   │   ├── weapons.dart          # 40 senjata dan 15 jenis proyektil
-│   │   ├── world.dart            # tema area, tier tembok, skin
-│   │   └── zombies.dart          # 22 tipe zombie dan 10 desain boss
-│   ├── game/
-│   │   ├── battle.dart           # simulasi pertarungan (logika murni)
-│   │   ├── battle_view.dart      # game loop, input, HUD, painter
-│   │   ├── art.dart              # gambar prosedural semuanya
-│   │   └── fx.dart              # partikel, pop text, gibs, coin flyer
-│   ├── meta/
-│   │   └── profile.dart          # save data, upgrade, mata uang, persistence
-│   └── ui/
-│       ├── screens.dart          # layar peta
-│       ├── sheets.dart           # store, roda, harian, skin, lore, pengaturan
-│       └── widgets.dart          # komponen UI bersama dan palet
-├── test/                         # test unit, battle dan widget
-├── tools/
-│   └── generate_icon.ps1         # membuat ulang ikon launcher
-├── assets/
-│   ├── brand/                    # ikon aplikasi master
-│   └── fonts/                    # font display dan notice-nya
-├── android/                      # runner Android
-├── ios/                          # runner iOS
-├── .github/workflows/            # CI
-├── pubspec.yaml
-├── CHANGELOG.md                  # riwayat rilis (English)
-├── CHANGELOG.id.md               # riwayat rilis (Bahasa Indonesia)
-├── README.md                     # dokumentasi utama (English)
-└── README.id.md                  # dokumentasi (Bahasa Indonesia)
+â”œâ”€â”€ lib/
+â”‚   â”œâ”€â”€ main.dart                 # entry aplikasi, theme, splash
+â”‚   â”œâ”€â”€ core.dart                 # konstanta ruang desain, RNG, formatting
+â”‚   â”œâ”€â”€ audio/
+â”‚   â”‚   â””â”€â”€ sound.dart            # efek suara dan musik WAV tersintesis
+â”‚   â”œâ”€â”€ data/                     # konten game statis (tanpa UI)
+â”‚   â”‚   â”œâ”€â”€ levels.dart           # formula level spec dan rencana spawn
+â”‚   â”‚   â”œâ”€â”€ weapons.dart          # 40 senjata dan 15 jenis proyektil
+â”‚   â”‚   â”œâ”€â”€ world.dart            # tema area, tier tembok, skin
+â”‚   â”‚   â””â”€â”€ zombies.dart          # 22 tipe zombie dan 10 desain boss
+â”‚   â”œâ”€â”€ game/
+â”‚   â”‚   â”œâ”€â”€ battle.dart           # simulasi pertarungan (logika murni)
+â”‚   â”‚   â”œâ”€â”€ battle_view.dart      # game loop, input, HUD, painter
+â”‚   â”‚   â”œâ”€â”€ art.dart              # gambar prosedural semuanya
+â”‚   â”‚   â””â”€â”€ fx.dart              # partikel, pop text, gibs, coin flyer
+â”‚   â”œâ”€â”€ meta/
+â”‚   â”‚   â””â”€â”€ profile.dart          # save data, upgrade, mata uang, persistence
+â”‚   â””â”€â”€ ui/
+â”‚       â”œâ”€â”€ screens.dart          # layar peta
+â”‚       â”œâ”€â”€ sheets.dart           # store, roda, harian, skin, lore, pengaturan
+â”‚       â””â”€â”€ widgets.dart          # komponen UI bersama dan palet
+â”œâ”€â”€ test/                         # test unit, battle dan widget
+â”œâ”€â”€ tools/
+â”‚   â””â”€â”€ generate_icon.ps1         # membuat ulang ikon launcher
+â”œâ”€â”€ assets/
+â”‚   â”œâ”€â”€ brand/                    # ikon aplikasi master
+â”‚   â””â”€â”€ fonts/                    # font display dan notice-nya
+â”œâ”€â”€ android/                      # runner Android
+â”œâ”€â”€ ios/                          # runner iOS
+â”œâ”€â”€ .github/workflows/            # CI
+â”œâ”€â”€ pubspec.yaml
+â”œâ”€â”€ CHANGELOG.md                  # riwayat rilis (English)
+â”œâ”€â”€ CHANGELOG.id.md               # riwayat rilis (Bahasa Indonesia)
+â”œâ”€â”€ README.md                     # dokumentasi utama (English)
+â””â”€â”€ README.id.md                  # dokumentasi (Bahasa Indonesia)
 ```
 
 ---

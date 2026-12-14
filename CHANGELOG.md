@@ -1,3 +1,24 @@
+## v1.1.0
+
+The horde gets tougher and the game deeper: new enemies, bosses, weather and player boosts.
+
+### New features
+
+- **Horde director.** An easy first attempt now draws a bonus horde of tougher zombies worth double coins.
+- **Retry boost.** After a lost try, the next attempt on that level hits a little harder, quietly.
+- **VIP pass.** Seven days for 150 gems: +50% coins from every zombie.
+- **Coin doubler.** The wheel can grant 2x coins for your next three victories.
+- **Extra wheel spins.** A rewarded-ad spin (a placeholder until an ad SDK is connected) and a golden spin for 10 gems that always pays coins x3.
+- **Weather.** Every theme has its own weather layer: rain, snow, embers, fog, spores and more.
+- **Intro scenes.** Three short pages on the first launch explain the wall, aiming and upgrading.
+- **New zombie cards.** A victory that introduces a new zombie shows its name once.
+- **Boss intel.** The horde file lists each discovered boss's abilities.
+- **Admin panel.** Hidden developer shortcuts behind a long press on the version in Settings.
+
+### Improvements
+
+- **More content.** 41 weapons, 40 zombie types, 40 boss designs and 13 boss abilities (slam, heal, shield and curse joined the roster).
+
 ## v1.0.0
 
 Mortmure arrives: hold the wall against the horde in a fully offline mobile wave-defense shooter.

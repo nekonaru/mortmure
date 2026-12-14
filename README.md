@@ -54,6 +54,7 @@
 | **Slide to aim** | Drag anywhere to move your soldier; the weapon auto-fires with its own spread, so aim is positioning |
 | **Turrets** | Two side turrets fire on their own, upgraded with their own track |
 | **Glass gates** | Shoot a glass panel to break it and get a wall heal, a coin bag, a nuke, a coin buff or a freeze |
+| **Horde director** | An easy first attempt draws a bonus horde of tougher zombies worth double coins |
 | **Combos and critical hits** | Chained kills raise a combo multiplier with milestone callouts, and 1 in 8 shots crits for double damage |
 | **Revive** | One free revive per battle, and a second one for 15 gems |
 | **Boss sieges** | Every 10th level spawns a boss with rotating moves: charge, spit, summon, shell, rage, quake, dash, regen |
@@ -62,7 +63,7 @@
 
 | Feature | Description |
 |---------|-------------|
-| **40 weapons** | One new weapon unlocks in every area, from a rusty sling to event horizon guns |
+| **41 weapons** | One new weapon unlocks in every area, from a rusty sling to event horizon guns |
 | **15 projectile kinds** | Straight shots, returning boomerangs, piercing spears and rails, flames, rockets, grenades, gravity wells, beams and chain lightning |
 | **Distinct classes** | Thrown, string, gun, launcher, fire and energy weapons each fire and sound different |
 
@@ -70,9 +71,9 @@
 
 | Feature | Description |
 |---------|-------------|
-| **22 zombie types** | Runners, brutes, spitters, shielded, armored, bombers, flyers, phasing wraiths and more |
+| **40 zombie types** | Runners, brutes, spitters, shielded, armored, bombers, flyers, phasing wraiths and more |
 | **Real behaviors** | Spitters lob at the wall, bombers blast it on death, flyers and wraiths shimmer, armored ones soak damage |
-| **10 boss designs** | Each boss brings a different move set, and after the first 10 areas they come back stronger |
+| **40 boss designs** | Each boss brings a different move set of 13 abilities, and after the first 40 areas they come back stronger |
 
 ### Progression
 
@@ -92,6 +93,7 @@
 | **7 day daily reward** | A streak that pays income-scaled coins and gems |
 | **Lucky wheel** | A free spin every 4 hours, or 5 gems for an extra one |
 | **Offline earnings** | Coins collect while you are away, up to 2 hours |
+| **VIP pass** | Seven days for gems: +50% coins from every zombie, and the wheel can drop a VIP day |
 | **7 soldier skins** | Cosmetic skins bought with gems or coins, two with a glowing aura |
 
 ### Craft
@@ -101,6 +103,7 @@
 | **Procedural art** | Every zombie, boss, wall, scenery element and the soldier is drawn with vector code, no image assets |
 | **Synthesized audio** | Sound effects and two looping music tracks are generated as WAV data at runtime |
 | **Haptics** | Impact feedback on the big hits, using the platform haptic engine |
+| **Weather** | Every theme has its own weather layer: rain, snow, embers, fog, spores and more |
 | **Native build** | Flutter and Dart compiled AOT to native machine code on Android and iOS, no web view |
 
 ---
@@ -216,41 +219,41 @@ The result is at `build/app/outputs/flutter-apk/app-release.apk`.
 
 ```
 mortmure/
-├── lib/
-│   ├── main.dart                 # app entry, theme, splash
-│   ├── core.dart                 # design space constants, RNG, formatting
-│   ├── audio/
-│   │   └── sound.dart            # synthesized WAV sound effects and music
-│   ├── data/                     # static game content (no UI)
-│   │   ├── levels.dart           # level spec formulas and spawn plans
-│   │   ├── weapons.dart          # 40 weapons and 15 projectile kinds
-│   │   ├── world.dart            # area themes, wall tiers, skins
-│   │   └── zombies.dart          # 22 zombie types and 10 boss designs
-│   ├── game/
-│   │   ├── battle.dart           # battle simulation (pure logic)
-│   │   ├── battle_view.dart      # game loop, input, HUD, painter
-│   │   ├── art.dart              # procedural drawing of everything
-│   │   └── fx.dart               # particles, pop texts, gibs, coin flyers
-│   ├── meta/
-│   │   └── profile.dart          # save data, upgrades, currency, persistence
-│   └── ui/
-│       ├── screens.dart          # map screen
-│       ├── sheets.dart           # store, wheel, daily, skins, lore, settings
-│       └── widgets.dart          # shared UI pieces and palette
-├── test/                         # unit, battle and widget tests
-├── tools/
-│   └── generate_icon.ps1         # regenerates the launcher icons
-├── assets/
-│   ├── brand/                    # master app icon
-│   └── fonts/                    # display font and its notice
-├── android/                      # Android runner
-├── ios/                          # iOS runner
-├── .github/workflows/            # CI
-├── pubspec.yaml
-├── CHANGELOG.md                  # release history (English)
-├── CHANGELOG.id.md               # release history (Bahasa Indonesia)
-├── README.md                     # main documentation (English)
-└── README.id.md                  # documentation (Bahasa Indonesia)
+â”œâ”€â”€ lib/
+â”‚   â”œâ”€â”€ main.dart                 # app entry, theme, splash
+â”‚   â”œâ”€â”€ core.dart                 # design space constants, RNG, formatting
+â”‚   â”œâ”€â”€ audio/
+â”‚   â”‚   â””â”€â”€ sound.dart            # synthesized WAV sound effects and music
+â”‚   â”œâ”€â”€ data/                     # static game content (no UI)
+â”‚   â”‚   â”œâ”€â”€ levels.dart           # level spec formulas and spawn plans
+â”‚   â”‚   â”œâ”€â”€ weapons.dart          # 40 weapons and 15 projectile kinds
+â”‚   â”‚   â”œâ”€â”€ world.dart            # area themes, wall tiers, skins
+â”‚   â”‚   â””â”€â”€ zombies.dart          # 22 zombie types and 10 boss designs
+â”‚   â”œâ”€â”€ game/
+â”‚   â”‚   â”œâ”€â”€ battle.dart           # battle simulation (pure logic)
+â”‚   â”‚   â”œâ”€â”€ battle_view.dart      # game loop, input, HUD, painter
+â”‚   â”‚   â”œâ”€â”€ art.dart              # procedural drawing of everything
+â”‚   â”‚   â””â”€â”€ fx.dart               # particles, pop texts, gibs, coin flyers
+â”‚   â”œâ”€â”€ meta/
+â”‚   â”‚   â””â”€â”€ profile.dart          # save data, upgrades, currency, persistence
+â”‚   â””â”€â”€ ui/
+â”‚       â”œâ”€â”€ screens.dart          # map screen
+â”‚       â”œâ”€â”€ sheets.dart           # store, wheel, daily, skins, lore, settings
+â”‚       â””â”€â”€ widgets.dart          # shared UI pieces and palette
+â”œâ”€â”€ test/                         # unit, battle and widget tests
+â”œâ”€â”€ tools/
+â”‚   â””â”€â”€ generate_icon.ps1         # regenerates the launcher icons
+â”œâ”€â”€ assets/
+â”‚   â”œâ”€â”€ brand/                    # master app icon
+â”‚   â””â”€â”€ fonts/                    # display font and its notice
+â”œâ”€â”€ android/                      # Android runner
+â”œâ”€â”€ ios/                          # iOS runner
+â”œâ”€â”€ .github/workflows/            # CI
+â”œâ”€â”€ pubspec.yaml
+â”œâ”€â”€ CHANGELOG.md                  # release history (English)
+â”œâ”€â”€ CHANGELOG.id.md               # release history (Bahasa Indonesia)
+â”œâ”€â”€ README.md                     # main documentation (English)
+â””â”€â”€ README.id.md                  # documentation (Bahasa Indonesia)
 ```
 
 ---
