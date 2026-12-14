@@ -9,6 +9,7 @@ import '../core.dart';
 import '../audio/sound.dart';
 import '../data/levels.dart';
 import '../meta/profile.dart';
+import '../ui/sheets.dart';
 import 'art.dart';
 import 'battle.dart';
 
@@ -218,6 +219,8 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
       ],
       buttons: [
         _button('CONTINUE', const Color(0xFF06D6A0), () => widget.onExit()),
+        const SizedBox(height: 8),
+        _button('SPIN THE WHEEL', const Color(0xFF9D4EDD), () => showWheel(context, widget.profile)),
       ],
     );
   }
