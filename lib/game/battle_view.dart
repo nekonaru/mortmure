@@ -176,7 +176,7 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
               ),
             ),
             const Spacer(),
-            if (!widget.profile.tutorialDone)
+            if (widget.level <= 1)
               Padding(
                 padding: const EdgeInsets.only(bottom: 18),
                 child: Text(
@@ -387,7 +387,7 @@ class _BattlePainter extends CustomPainter {
     for (final z in b.zombies) {
       if (!z.isBoss) continue;
       final w = 120.0;
-      final y = 30.0;
+      final y = 72.0;
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(kWidth / 2 - w / 2, y, w, 8), const Radius.circular(4)), Paint()..color = const Color(0xAA000000));
       canvas.drawRRect(
         RRect.fromRectAndRadius(Rect.fromLTWH(kWidth / 2 - w / 2, y, w * (z.hp / z.maxHp).clamp(0, 1), 8), const Radius.circular(4)),
