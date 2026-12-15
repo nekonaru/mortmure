@@ -14,6 +14,7 @@ import '../meta/profile.dart';
 import '../ui/sheets.dart';
 import 'art.dart';
 import 'battle.dart';
+import 'fx.dart';
 
 class BattleScreen extends StatefulWidget {
   const BattleScreen({super.key, required this.profile, required this.level, required this.onExit});
@@ -35,6 +36,7 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
   double s = 1;
   double time = 0;
   ZombieType? newCard;
+  final FrameBudgetTracker _tracker = FrameBudgetTracker();
 
   Battle get battle => _battle!;
 
@@ -55,9 +57,13 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
   void _tick(Duration elapsed) {
     final dt = _last == Duration.zero ? 0.016 : (elapsed - _last).inMicroseconds / 1e6;
     _last = elapsed;
+    // Paused screens do not repaint at all: zero frame cost while open.
+    if (paused) return;
     final step = math.min(dt, 0.05);
     time += step;
-    if (!paused && _battle != null) {
+    _tracker.add(step);
+    if (_battle != null) {
+      battle.fx.quality = FrameBudgetTracker.particleScaleForLevel(_tracker.level);
       battle.update(step);
       if (battle.state != 'play' && !settled) {
         settled = true;
@@ -113,9 +119,11 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
               behavior: HitTestBehavior.opaque,
               onPanStart: (d) => _aim(d.localPosition),
               onPanUpdate: (d) => _aim(d.localPosition),
-              child: CustomPaint(
-                size: Size(box.maxWidth, box.maxHeight),
-                painter: _BattlePainter(battle, widget.profile, time, h, s, top),
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  size: Size(box.maxWidth, box.maxHeight),
+                  painter: _BattlePainter(battle, widget.profile, time, h, s, top, _tracker.level),
+                ),
               ),
             ),
             _hud(context),
@@ -346,13 +354,26 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
 
 // ---------- painter ----------
 class _BattlePainter extends CustomPainter {
-  _BattlePainter(this.b, this.profile, this.time, this.gameH, this.scale, this.top);
+  _BattlePainter(this.b, this.profile, this.time, this.gameH, this.scale, this.top, this.qualityLevel);
   final Battle b;
   final Profile profile;
   final double time;
   final double gameH;
   final double scale;
   final double top;
+  final int qualityLevel;
+
+  // One Paint reused for every shot, well, glob and bar in this frame.
+  final Paint _paint = Paint();
+  Paint _cfg(Color color) => _paint
+    ..color = color
+    ..style = PaintingStyle.fill
+    ..strokeWidth = 0
+    ..strokeCap = StrokeCap.butt
+    ..shader = null;
+
+  // Reused across frames so sorting zombies never allocates a list.
+  static final List<Zombie> _scratchZombies = <Zombie>[];
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -363,17 +384,19 @@ class _BattlePainter extends CustomPainter {
       canvas.translate(math.sin(time * 60) * b.shake * 0.3, math.cos(time * 70) * b.shake * 0.3);
     }
     final th = b.spec.theme;
-    drawSky(canvas, th, b.hz, gameH, time);
-    drawScenery(canvas, th, b.hz);
-    drawGround(canvas, th, b.hz, gameH);
+    drawStaticBackground(canvas, th, b.hz, gameH);
+    drawStars(canvas, b.hz, time);
 
     // gates behind zombies
     for (final g in b.gates) {
       drawGate(canvas, g, (g.hp / g.maxHp).clamp(0.0, 1.0));
     }
 
-    // zombies sorted far to near
-    final zs = b.zombies.toList()..sort((a, c) => a.y.compareTo(c.y));
+    // zombies sorted far to near (scratch list reused every frame)
+    final zs = _scratchZombies
+      ..clear()
+      ..addAll(b.zombies)
+      ..sort((a, c) => a.y.compareTo(c.y));
     for (final z in zs) {
       final p = perspective(z.y, b.hz);
       final vis = z.phase ? (0.55 + 0.45 * z.fade) : 1.0;
@@ -383,6 +406,7 @@ class _BattlePainter extends CustomPainter {
       if (vis < 1) canvas.restore();
       canvas.restore();
     }
+    zs.clear();
 
     // wall
     final hpFrac = (b.wallHp / b.wallMax).clamp(0.0, 1.0);
@@ -403,12 +427,12 @@ class _BattlePainter extends CustomPainter {
     // wells
     for (final w in b.wells) {
       final t = (1 - w.age / w.life).clamp(0.0, 1.0);
-      canvas.drawCircle(Offset(w.x, w.y), 26 * (0.6 + t * 0.6), Paint()..color = const Color(0x667B2CBF).withValues(alpha: t * 0.6));
-      canvas.drawCircle(Offset(w.x, w.y), 10, Paint()..color = const Color(0xCC10002B));
+      canvas.drawCircle(Offset(w.x, w.y), 26 * (0.6 + t * 0.6), _cfg(const Color(0x667B2CBF).withValues(alpha: t * 0.6)));
+      canvas.drawCircle(Offset(w.x, w.y), 10, _cfg(const Color(0xCC10002B)));
     }
     // globs
     for (final g in b.globs) {
-      canvas.drawCircle(Offset(g.x, g.y), 5, Paint()..color = const Color(0xFF80B918));
+      canvas.drawCircle(Offset(g.x, g.y), 5, _cfg(const Color(0xFF80B918)));
     }
 
     // fx
@@ -434,10 +458,10 @@ class _BattlePainter extends CustomPainter {
       if (!z.isBoss) continue;
       final w = 120.0;
       final y = 72.0;
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(kWidth / 2 - w / 2, y, w, 8), const Radius.circular(4)), Paint()..color = const Color(0xAA000000));
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(kWidth / 2 - w / 2, y, w, 8), const Radius.circular(4)), _cfg(const Color(0xAA000000)));
       canvas.drawRRect(
         RRect.fromRectAndRadius(Rect.fromLTWH(kWidth / 2 - w / 2, y, w * (z.hp / z.maxHp).clamp(0, 1), 8), const Radius.circular(4)),
-        Paint()..color = const Color(0xFFFF4D6D),
+        _cfg(const Color(0xFFFF4D6D)),
       );
       final tp = textPainter(z.bossName, const Color(0xFFFFFFFF), 10);
       tp.paint(canvas, Offset(kWidth / 2 - tp.width / 2, y + 10));
@@ -447,51 +471,51 @@ class _BattlePainter extends CustomPainter {
   }
 
   void _drawShot(Canvas canvas, Shot s) {
-    // motion trail
+    // Motion trail. Low-end quality levels draw fewer (or no) trail dots.
+    final trails = FrameBudgetTracker.trailCountForLevel(qualityLevel);
     final len = math.sqrt(s.vx * s.vx + s.vy * s.vy);
-    if (len > 1) {
+    if (len > 1 && trails > 0) {
       final dx = s.vx / len, dy = s.vy / len;
-      for (var i = 1; i <= 3; i++) {
+      for (var i = 1; i <= trails; i++) {
         canvas.drawCircle(
           Offset(s.x - dx * i * 5, s.y - dy * i * 5),
           math.max(1, s.radius * (1 - i * 0.22)),
-          Paint()..color = s.color.withValues(alpha: 0.3 / i),
+          _cfg(s.color.withValues(alpha: 0.3 / i)),
         );
       }
     }
-    final paint = Paint()..color = s.color;
     switch (s.kind) {
       case 'flame':
-        canvas.drawCircle(Offset(s.x, s.y), s.radius * (0.8 + math.sin(s.age * 30) * 0.25), Paint()..color = s.color.withValues(alpha: 0.8));
+        canvas.drawCircle(Offset(s.x, s.y), s.radius * (0.8 + math.sin(s.age * 30) * 0.25), _cfg(s.color.withValues(alpha: 0.8)));
       case 'laser':
       case 'rail':
-        canvas.drawRect(Rect.fromCenter(center: Offset(s.x, s.y), width: 3, height: 26), paint);
+        canvas.drawRect(Rect.fromCenter(center: Offset(s.x, s.y), width: 3, height: 26), _cfg(s.color));
       case 'rocket':
-        canvas.drawRect(Rect.fromCenter(center: Offset(s.x, s.y), width: 8, height: 12), paint);
-        canvas.drawCircle(Offset(s.x, s.y + 8), 3, Paint()..color = const Color(0xAAFF9F1C));
+        canvas.drawRect(Rect.fromCenter(center: Offset(s.x, s.y), width: 8, height: 12), _cfg(s.color));
+        canvas.drawCircle(Offset(s.x, s.y + 8), 3, _cfg(const Color(0xAAFF9F1C)));
       case 'grenade':
-        canvas.drawCircle(Offset(s.x, s.y), 5, paint);
+        canvas.drawCircle(Offset(s.x, s.y), 5, _cfg(s.color));
       case 'blackhole':
-        canvas.drawCircle(Offset(s.x, s.y), 7, Paint()..color = const Color(0xCC10002B));
-        canvas.drawCircle(Offset(s.x, s.y), 4, paint);
+        canvas.drawCircle(Offset(s.x, s.y), 7, _cfg(const Color(0xCC10002B)));
+        canvas.drawCircle(Offset(s.x, s.y), 4, _cfg(s.color));
       case 'boomerang':
       case 'shuriken':
         canvas.save();
         canvas.translate(s.x, s.y);
         canvas.rotate(s.age * 14);
-        canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: 10, height: 3), paint);
+        canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: 10, height: 3), _cfg(s.color));
         canvas.restore();
       case 'spear':
         canvas.save();
         canvas.translate(s.x, s.y);
         canvas.rotate(-math.pi / 2);
-        canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: 3, height: 18), paint);
+        canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: 3, height: 18), _cfg(s.color));
         canvas.restore();
       case 'ion':
-        canvas.drawCircle(Offset(s.x, s.y), 5, paint);
-        canvas.drawCircle(Offset(s.x, s.y), 9, Paint()..color = s.color.withValues(alpha: 0.35));
+        canvas.drawCircle(Offset(s.x, s.y), 5, _cfg(s.color));
+        canvas.drawCircle(Offset(s.x, s.y), 9, _cfg(s.color.withValues(alpha: 0.35)));
       default:
-        canvas.drawCircle(Offset(s.x, s.y), s.radius, paint);
+        canvas.drawCircle(Offset(s.x, s.y), s.radius, _cfg(s.color));
     }
   }
 

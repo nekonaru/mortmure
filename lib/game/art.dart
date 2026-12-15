@@ -9,7 +9,34 @@ import '../data/world.dart';
 import '../meta/profile.dart' show Profile;
 import 'battle.dart';
 
+// Reused scratch paints: the battle draws dozens of zombies per frame, so
+// allocating a Paint per shape is the main low-end frame-time cost.
+// Every helper call fully reconfigures the paint before use, and every
+// draw happens immediately, so sharing is safe here.
+final Paint _fillScratch = Paint();
+final Paint _strokeScratch = Paint();
+
+Paint _fill(Color color) => _fillScratch
+  ..color = color
+  ..style = PaintingStyle.fill
+  ..strokeWidth = 0
+  ..strokeCap = StrokeCap.butt
+  ..shader = null;
+
+Paint _stroke(Color color, double width, {StrokeCap cap = StrokeCap.butt}) => _strokeScratch
+  ..color = color
+  ..style = PaintingStyle.stroke
+  ..strokeWidth = width
+  ..strokeCap = cap
+  ..shader = null;
+
+final Map<String, TextPainter> _textPainterCache = {};
+
 TextPainter textPainter(String text, Color color, double size, {FontWeight weight = FontWeight.w900, bool outline = false}) {
+  final key = '$text|${color.toARGB32()}|$size|$weight|$outline';
+  final cached = _textPainterCache[key];
+  if (cached != null) return cached;
+  if (_textPainterCache.length > 128) _textPainterCache.clear();
   final tp = TextPainter(
     text: TextSpan(
       text: text,
@@ -26,10 +53,44 @@ TextPainter textPainter(String text, Color color, double size, {FontWeight weigh
     ),
     textDirection: TextDirection.ltr,
   )..layout();
+  _textPainterCache[key] = tp;
   return tp;
 }
 
-void drawSky(Canvas c, AreaTheme th, double hz, double h, double t) {
+// Static background (sky base, scenery and ground) depends only on the
+// theme and the viewport height, so it is recorded once into a Picture
+// and replayed every frame. Creating gradients and scenery paths per
+// frame was a large share of low-end frame time.
+Picture? _backgroundPicture;
+String _backgroundKey = '';
+
+void drawStaticBackground(Canvas c, AreaTheme th, double hz, double h) {
+  final key = '${th.name}|${th.skyTop.toARGB32()}|${th.skyBottom.toARGB32()}|${th.ground.toARGB32()}|${th.fog.toARGB32()}|${th.accent.toARGB32()}|${th.scenery}|$hz|$h';
+  if (key != _backgroundKey) {
+    _backgroundPicture?.dispose();
+    final recorder = PictureRecorder();
+    final rc = Canvas(recorder);
+    drawSky(rc, th, hz, h, 0, includeStars: false);
+    drawScenery(rc, th, hz);
+    drawGround(rc, th, hz, h);
+    _backgroundPicture = recorder.endRecording();
+    _backgroundKey = key;
+  }
+  final pic = _backgroundPicture;
+  if (pic != null) c.drawPicture(pic);
+}
+
+void drawStars(Canvas c, double hz, double t) {
+  final paint = _fill(const Color(0x88FFFFFF));
+  for (var i = 0; i < 24; i++) {
+    final x = Hash.unit(i * 7 + 3) * kWidth;
+    final y = Hash.unit(i * 13 + 7) * hz * 0.75;
+    final tw = 0.5 + 0.5 * math.sin(t * 1.5 + i);
+    c.drawCircle(Offset(x, y), 0.8 + tw * 0.7, paint);
+  }
+}
+
+void drawSky(Canvas c, AreaTheme th, double hz, double h, double t, {bool includeStars = true}) {
   final rect = Rect.fromLTWH(0, 0, kWidth, h);
   c.drawRect(
     rect,
@@ -37,9 +98,10 @@ void drawSky(Canvas c, AreaTheme th, double hz, double h, double t) {
       ..shader = Gradient.linear(Offset.zero, Offset(0, hz + 40), [th.skyTop, th.skyBottom]),
   );
   // moon
-  c.drawCircle(Offset(kWidth * 0.78, hz * 0.35), 26, Paint()..color = const Color(0x33FFFFFF));
-  c.drawCircle(Offset(kWidth * 0.78, hz * 0.35), 20, Paint()..color = const Color(0xFFE9ECEF).withValues(alpha: 0.85));
-  c.drawCircle(Offset(kWidth * 0.78 + 7, hz * 0.35 - 5), 17, Paint()..color = th.skyTop.withValues(alpha: 0.9));
+  c.drawCircle(Offset(kWidth * 0.78, hz * 0.35), 26, _fill(const Color(0x33FFFFFF)));
+  c.drawCircle(Offset(kWidth * 0.78, hz * 0.35), 20, _fill(const Color(0xFFE9ECEF).withValues(alpha: 0.85)));
+  c.drawCircle(Offset(kWidth * 0.78 + 7, hz * 0.35 - 5), 17, _fill(th.skyTop.withValues(alpha: 0.9)));
+  if (!includeStars) return;
   // stars
   final paint = Paint()..color = const Color(0x88FFFFFF);
   for (var i = 0; i < 24; i++) {
@@ -85,7 +147,7 @@ void drawScenery(Canvas c, AreaTheme th, double hz) {
           ..close();
         c.drawPath(roof, dark);
         // window glow
-        c.drawRect(Rect.fromLTWH(x + w * 0.3, base - hgt * 0.65, 8, 8), Paint()..color = th.accent.withValues(alpha: 0.5));
+        c.drawRect(Rect.fromLTWH(x + w * 0.3, base - hgt * 0.65, 8, 8), _fill(th.accent.withValues(alpha: 0.5)));
       }
     case 'mountains':
       final path = Path()..moveTo(0, base);
@@ -106,7 +168,7 @@ void drawScenery(Canvas c, AreaTheme th, double hz) {
           ..moveTo(x, base)
           ..lineTo(x + 5, base - hgt)
           ..lineTo(x + 10, base);
-        c.drawPath(p, Paint()..color = th.accent.withValues(alpha: 0.35));
+        c.drawPath(p, _fill(th.accent.withValues(alpha: 0.35)));
       }
     case 'swamp':
       for (var i = 0; i < 10; i++) {
@@ -130,7 +192,7 @@ void drawScenery(Canvas c, AreaTheme th, double hz) {
           ..lineTo(x + 9, base - hgt)
           ..lineTo(x + 18, base);
         c.drawPath(p, dark);
-        c.drawCircle(Offset(x + 9, base - hgt - 3), 3, Paint()..color = th.accent.withValues(alpha: 0.6));
+        c.drawCircle(Offset(x + 9, base - hgt - 3), 3, _fill(th.accent.withValues(alpha: 0.6)));
       }
   }
   // fog band on the horizon
@@ -256,7 +318,7 @@ void drawZombie(Canvas c, Zombie z, double scale, double t) {
   // soft contact shadow
   c.drawOval(
     Rect.fromCenter(center: Offset(0, r * 0.12), width: r * 1.7, height: r * 0.55),
-    Paint()..color = const Color(0x66000000),
+    _fill(const Color(0x66000000)),
   );
 
   // press toward the wall when attacking it
@@ -267,8 +329,8 @@ void drawZombie(Canvas c, Zombie z, double scale, double t) {
   if (z.isBoss) {
     // boss presence: pulsing aura, ground ring and shoulder spikes
     final pulse = 0.85 + 0.15 * math.sin(t * (5 + z.bossStyle % 3));
-    c.drawCircle(Offset(0, -r * 1.5), r * 2.3 * pulse, Paint()..color = z.skin.withValues(alpha: 0.12));
-    c.drawCircle(Offset(0, -r * 1.5), r * 1.7, Paint()..color = z.skin.withValues(alpha: 0.1));
+    c.drawCircle(Offset(0, -r * 1.5), r * 2.3 * pulse, _fill(z.skin.withValues(alpha: 0.12)));
+    c.drawCircle(Offset(0, -r * 1.5), r * 1.7, _fill(z.skin.withValues(alpha: 0.1)));
     c.drawOval(
       Rect.fromCenter(center: Offset(0, 0), width: r * 2.4, height: r * 0.6),
       Paint()
@@ -303,12 +365,9 @@ void drawZombie(Canvas c, Zombie z, double scale, double t) {
       ..lineTo(r * 0.35, -r * 0.3)
       ..quadraticBezierTo(r * 0.95, -r * 1.0, r * 0.62, -r * 2.3 * bodyH)
       ..close();
-    c.drawPath(body, Paint()..color = z.cloth.withValues(alpha: 0.92));
+    c.drawPath(body, _fill(z.cloth.withValues(alpha: 0.92)));
     c.drawPath(body, outline);
-    final armPaint = Paint()
-      ..color = skinCol
-      ..strokeWidth = r * 0.2
-      ..strokeCap = StrokeCap.round;
+    final armPaint = _stroke(skinCol, r * 0.2, cap: StrokeCap.round);
     c.drawLine(Offset(-r * 0.5, -r * 1.6 * bodyH), Offset(-r * 1.0, -r * 1.2 * bodyH + walk * 3), armPaint);
     c.drawLine(Offset(r * 0.5, -r * 1.6 * bodyH), Offset(r * 1.0, -r * 1.2 * bodyH - walk * 3), armPaint);
     _head(c, r, -r * 2.5 * bodyH, skinCol, shade, light, outline);
@@ -317,13 +376,13 @@ void drawZombie(Canvas c, Zombie z, double scale, double t) {
     // dragging lower body
     c.drawOval(
       Rect.fromCenter(center: Offset(0, -r * 0.25), width: r * 1.1, height: r * 0.6),
-      Paint()..color = z.cloth,
+      _fill(z.cloth),
     );
     final torso = RRect.fromRectAndRadius(
       Rect.fromLTWH(-r * 0.55, -r * 1.7, r * 1.1, r * 1.45),
       Radius.circular(r * 0.3),
     );
-    c.drawRRect(torso, Paint()..color = z.cloth);
+    c.drawRRect(torso, _fill(z.cloth));
     c.drawRRect(torso, outline);
     _limb(c, Offset(-r * 0.4, -r * 1.35), Offset(-r * 1.0, -r * 0.55 + walk * 4), skinCol, r * 0.16, handCol: light);
     _limb(c, Offset(r * 0.4, -r * 1.35), Offset(r * 1.0, -r * 0.55 - walk * 4), skinCol, r * 0.16, handCol: light);
@@ -348,10 +407,10 @@ void drawZombie(Canvas c, Zombie z, double scale, double t) {
       ..lineTo(-r * 0.25, torsoBot - r * 0.18)
       ..lineTo(-r * 0.5, torsoBot)
       ..close();
-    c.drawPath(torso, Paint()..color = z.cloth);
+    c.drawPath(torso, _fill(z.cloth));
     c.drawOval(
       Rect.fromCenter(center: Offset(r * 0.05, (torsoTop + torsoBot) / 2), width: r * 0.7, height: r * 0.9),
-      Paint()..color = clothShade.withValues(alpha: 0.5),
+      _fill(clothShade.withValues(alpha: 0.5)),
     );
     c.drawPath(torso, outline);
 
@@ -364,13 +423,13 @@ void drawZombie(Canvas c, Zombie z, double scale, double t) {
   }
 
   if (z.phase) {
-    c.drawCircle(Offset.zero, r * 2.6, Paint()..color = const Color(0x2264B4F0));
+    c.drawCircle(Offset.zero, r * 2.6, _fill(const Color(0x2264B4F0)));
   }
   if (z.slow > 0) {
-    c.drawCircle(Offset.zero, r * 2.4, Paint()..color = const Color(0x334CC9F0));
+    c.drawCircle(Offset.zero, r * 2.4, _fill(const Color(0x334CC9F0)));
   }
   if (z.invulnT > 0) {
-    c.drawCircle(Offset(0, -r * 1.3), r * 1.9, Paint()..color = const Color(0x33DDE5FF));
+    c.drawCircle(Offset(0, -r * 1.3), r * 1.9, _fill(const Color(0x33DDE5FF)));
   }
   c.restore();
 }
@@ -380,30 +439,16 @@ void _limb(Canvas c, Offset from, Offset to, Color col, double w, {Color? handCo
   final path = Path()
     ..moveTo(from.dx, from.dy)
     ..quadraticBezierTo(mid.dx, mid.dy, to.dx, to.dy);
-  c.drawPath(
-    path,
-    Paint()
-      ..color = const Color(0xCC0A0A12)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w + 2
-      ..strokeCap = StrokeCap.round,
-  );
-  c.drawPath(
-    path,
-    Paint()
-      ..color = col
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w
-      ..strokeCap = StrokeCap.round,
-  );
+  c.drawPath(path, _stroke(const Color(0xCC0A0A12), w + 2, cap: StrokeCap.round));
+  c.drawPath(path, _stroke(col, w, cap: StrokeCap.round));
   if (handCol != null) {
-    c.drawCircle(to, w * 0.9, Paint()..color = handCol);
-    c.drawCircle(to, w * 0.9, Paint()..color = const Color(0xCC0A0A12)..style = PaintingStyle.stroke..strokeWidth = 1);
+    c.drawCircle(to, w * 0.9, _fill(handCol));
+    c.drawCircle(to, w * 0.9, _stroke(const Color(0xCC0A0A12), 1));
   }
   if (footCol != null) {
     c.drawOval(
       Rect.fromCenter(center: Offset(to.dx + w * 0.3, to.dy - w * 0.3), width: w * 1.6, height: w * 0.9),
-      Paint()..color = footCol,
+      _fill(footCol),
     );
   }
 }
@@ -417,26 +462,26 @@ void _head(Canvas c, double r, double headY, Color skin, Color shade, Color ligh
     ..lineTo(hr * 0.35, headY + hr * 1.05)
     ..lineTo(hr * 0.55, headY + hr * 0.35)
     ..close();
-  c.drawPath(jaw, Paint()..color = shade);
+  c.drawPath(jaw, _fill(shade));
   // skull with a soft highlight
-  c.drawCircle(Offset(0, headY), hr, Paint()..color = skin);
+  c.drawCircle(Offset(0, headY), hr, _fill(skin));
   c.drawArc(
     Rect.fromCircle(center: Offset(-hr * 0.2, headY - hr * 0.2), radius: hr * 0.7),
     math.pi * 0.9,
     math.pi * 0.9,
     true,
-    Paint()..color = light.withValues(alpha: 0.35),
+    _fill(light.withValues(alpha: 0.35)),
   );
   c.drawCircle(Offset(0, headY), hr, outline);
   // glowing eyes
-  final glow = Paint()..color = const Color(0x44FF2D2D);
+  final glow = _fill(const Color(0x44FF2D2D));
   c.drawCircle(Offset(-hr * 0.3, headY - hr * 0.1), hr * 0.3, glow);
   c.drawCircle(Offset(hr * 0.3, headY - hr * 0.1), hr * 0.3, glow);
-  final eye = Paint()..color = const Color(0xFFFF2D2D);
+  final eye = _fill(const Color(0xFFFF2D2D));
   c.drawCircle(Offset(-hr * 0.3, headY - hr * 0.1), hr * 0.14, eye);
   c.drawCircle(Offset(hr * 0.3, headY - hr * 0.1), hr * 0.14, eye);
   // teeth
-  final teeth = Paint()..color = const Color(0xFFE8E2D0);
+  final teeth = _fill(const Color(0xFFE8E2D0));
   for (var i = -1; i <= 1; i++) {
     c.drawRect(Rect.fromLTWH(i * hr * 0.28 - hr * 0.09, headY + hr * 0.45, hr * 0.18, hr * 0.3), teeth);
   }
@@ -454,15 +499,15 @@ void _accessory(Canvas c, Zombie z, double r, double headY, double bodyH) {
         ..lineTo(0, headY - r * 1.3)
         ..lineTo(r * 0.5, headY - r * 0.3)
         ..close();
-      c.drawPath(p, Paint()..color = const Color(0xFFF77F00));
+      c.drawPath(p, _fill(const Color(0xFFF77F00)));
     case 'shield':
       c.drawRRect(
         RRect.fromRectAndRadius(Rect.fromLTWH(-r * 0.5, -r * 1.8 * bodyH, r * 1.0, r * 1.2), Radius.circular(3)),
-        Paint()..color = const Color(0xFF8D99AE),
+        _fill(const Color(0xFF8D99AE)),
       );
-      c.drawRect(Rect.fromLTWH(-r * 0.35, -r * 1.6 * bodyH, r * 0.7, r * 0.12), Paint()..color = const Color(0xFF5C677D));
+      c.drawRect(Rect.fromLTWH(-r * 0.35, -r * 1.6 * bodyH, r * 0.7, r * 0.12), _fill(const Color(0xFF5C677D)));
     case 'bomb':
-      c.drawCircle(Offset(r * 0.3, -r * 1.1), r * 0.35, Paint()..color = const Color(0xFFC1121F));
+      c.drawCircle(Offset(r * 0.3, -r * 1.1), r * 0.35, _fill(const Color(0xFFC1121F)));
       c.drawRect(Rect.fromLTWH(r * 0.3, -r * 1.55, r * 0.08, r * 0.2), dark);
     case 'horn':
       final p = Path()
@@ -484,7 +529,7 @@ void _accessory(Canvas c, Zombie z, double r, double headY, double bodyH) {
         ..lineTo(r * 0.8, -r * 0.2)
         ..lineTo(r * 0.5, -r * 1.9 * bodyH)
         ..close();
-      c.drawPath(p, Paint()..color = const Color(0xFF3C096C));
+      c.drawPath(p, _fill(const Color(0xFF3C096C)));
     case 'crown':
       final p = Path()
         ..moveTo(-r * 0.45, headY - r * 0.45)
@@ -495,7 +540,7 @@ void _accessory(Canvas c, Zombie z, double r, double headY, double bodyH) {
         ..lineTo(r * 0.45, headY - r * 0.9)
         ..lineTo(r * 0.45, headY - r * 0.45)
         ..close();
-      c.drawPath(p, Paint()..color = const Color(0xFFFFD60A));
+      c.drawPath(p, _fill(const Color(0xFFFFD60A)));
   }
 }
 
@@ -506,44 +551,44 @@ void drawSoldier(Canvas c, double x, double y, Profile profile, double t, {bool 
   c.translate(x, y);
   if (dead) c.rotate(1.4);
   // shadow
-  c.drawOval(Rect.fromCenter(center: Offset(0, 6), width: 34, height: 10), Paint()..color = const Color(0x66000000));
+  c.drawOval(Rect.fromCenter(center: Offset(0, 6), width: 34, height: 10), _fill(const Color(0x66000000)));
   final bodyPaint = Paint()..color = skin.body;
   final trimPaint = Paint()..color = skin.trim;
   if (skin.aura) {
-    c.drawCircle(Offset(0, -20), 26, Paint()..color = skin.trim.withValues(alpha: 0.25));
+    c.drawCircle(Offset(0, -20), 26, _fill(skin.trim.withValues(alpha: 0.25)));
   }
   // legs and boots
   c.drawRect(const Rect.fromLTWH(-8, -12, 6, 14), trimPaint);
   c.drawRect(const Rect.fromLTWH(2, -12, 6, 14), trimPaint);
-  c.drawRect(const Rect.fromLTWH(-9, -2, 8, 4), Paint()..color = const Color(0xFF1A1A24));
-  c.drawRect(const Rect.fromLTWH(1, -2, 8, 4), Paint()..color = const Color(0xFF1A1A24));
+  c.drawRect(const Rect.fromLTWH(-9, -2, 8, 4), _fill(const Color(0xFF1A1A24)));
+  c.drawRect(const Rect.fromLTWH(1, -2, 8, 4), _fill(const Color(0xFF1A1A24)));
   // backpack behind the torso
-  c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-8, -30, 16, 13), const Radius.circular(3)), Paint()..color = trimPaint.color.withValues(alpha: 0.85));
+  c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-8, -30, 16, 13), const Radius.circular(3)), _fill(trimPaint.color.withValues(alpha: 0.85)));
   // torso
   c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-10, -34, 20, 24), const Radius.circular(4)), bodyPaint);
   // belt
-  c.drawRect(const Rect.fromLTWH(-10, -16, 20, 3), Paint()..color = const Color(0xFF1A1A24));
+  c.drawRect(const Rect.fromLTWH(-10, -16, 20, 3), _fill(const Color(0xFF1A1A24)));
   // arms holding the gun
   c.drawRect(const Rect.fromLTWH(-13, -30, 6, 12), bodyPaint);
   c.drawRect(const Rect.fromLTWH(7, -30, 6, 12), bodyPaint);
   // head
-  c.drawCircle(const Offset(0, -40), 7, Paint()..color = const Color(0xFFC6A27E));
+  c.drawCircle(const Offset(0, -40), 7, _fill(const Color(0xFFC6A27E)));
   // helmet
   c.drawArc(Rect.fromCircle(center: const Offset(0, -41), radius: 8), math.pi, math.pi, true, bodyPaint);
   // gun pointing up, with recoil and a muzzle flash
   final firing = math.sin(t * 20) > 0.6;
   final recoil = firing ? 2.0 : 0.0;
-  c.drawRect(Rect.fromLTWH(-1.5, -58 + recoil, 3, 20), Paint()..color = const Color(0xFF343A40));
+  c.drawRect(Rect.fromLTWH(-1.5, -58 + recoil, 3, 20), _fill(const Color(0xFF343A40)));
   c.drawRect(Rect.fromLTWH(-2.5, -44 + recoil, 5, 6), trimPaint);
   if (firing) {
-    c.drawCircle(Offset(0, -60 + recoil), 5, Paint()..color = const Color(0x55FFD60A));
+    c.drawCircle(Offset(0, -60 + recoil), 5, _fill(const Color(0x55FFD60A)));
     final flash = Path()
       ..moveTo(0, -64 + recoil)
       ..lineTo(-4, -58 + recoil)
       ..lineTo(0, -53 + recoil)
       ..lineTo(4, -58 + recoil)
       ..close();
-    c.drawPath(flash, Paint()..color = const Color(0xCCFFD60A));
+    c.drawPath(flash, _fill(const Color(0xCCFFD60A)));
   }
   c.restore();
 }
@@ -556,62 +601,62 @@ void drawWall(Canvas c, int tier, double hpFrac, double width, double h) {
   final rect = Rect.fromLTWH(x0, y, width, h);
   c.save();
   // contact shadow so the wall stands off the ground
-  c.drawRect(Rect.fromLTWH(0, kWallY - 4, width, 22), Paint()..color = const Color(0x77000000));
+  c.drawRect(Rect.fromLTWH(0, kWallY - 4, width, 22), _fill(const Color(0x77000000)));
   switch (wt.style) {
     case 0: // fence
       for (var i = 0; i < 10; i++) {
         final x = i * width / 10 + 4;
-        c.drawRect(Rect.fromLTWH(x, y - 8, 8, h + 8), Paint()..color = i.isEven ? wt.a : wt.b);
+        c.drawRect(Rect.fromLTWH(x, y - 8, 8, h + 8), _fill(i.isEven ? wt.a : wt.b));
         final p = Path()
           ..moveTo(x, y - 8)
           ..lineTo(x + 4, y - 16)
           ..lineTo(x + 8, y - 8)
           ..close();
-        c.drawPath(p, Paint()..color = wt.a);
+        c.drawPath(p, _fill(wt.a));
       }
-      c.drawRect(Rect.fromLTWH(0, y + h * 0.4, width, 5), Paint()..color = wt.b);
+      c.drawRect(Rect.fromLTWH(0, y + h * 0.4, width, 5), _fill(wt.b));
     case 1: // sandbags
       for (var row = 0; row < 3; row++) {
         for (var i = 0; i < 12; i++) {
           final x = i * width / 12 + (row.isOdd ? width / 24 : 0);
           c.drawRRect(
             RRect.fromRectAndRadius(Rect.fromLTWH(x, y + row * h / 3, width / 12 - 2, h / 3 - 1), const Radius.circular(4)),
-            Paint()..color = row.isEven ? wt.a : wt.b,
+            _fill(row.isEven ? wt.a : wt.b),
           );
         }
       }
     case 2: // masonry
-      c.drawRect(rect, Paint()..color = wt.b);
+      c.drawRect(rect, _fill(wt.b));
       for (var row = 0; row < 4; row++) {
         for (var i = 0; i < 8; i++) {
           final x = i * width / 8 + (row.isOdd ? width / 16 : 0);
-          c.drawRect(Rect.fromLTWH(x + 1, y + row * h / 4 + 1, width / 8 - 2, h / 4 - 2), Paint()..color = wt.a);
+          c.drawRect(Rect.fromLTWH(x + 1, y + row * h / 4 + 1, width / 8 - 2, h / 4 - 2), _fill(wt.a));
         }
       }
     case 3: // barrier
-      c.drawRect(rect, Paint()..color = wt.b);
+      c.drawRect(rect, _fill(wt.b));
       for (var i = 0; i < 5; i++) {
-        c.drawRect(Rect.fromLTWH(i * width / 5 + 2, y + 4, width / 5 - 4, h - 8), Paint()..color = wt.a);
+        c.drawRect(Rect.fromLTWH(i * width / 5 + 2, y + 4, width / 5 - 4, h - 8), _fill(wt.a));
       }
-      c.drawRect(Rect.fromLTWH(0, y + h * 0.5 - 2, width, 4), Paint()..color = wt.b);
+      c.drawRect(Rect.fromLTWH(0, y + h * 0.5 - 2, width, 4), _fill(wt.b));
     case 4: // plates
-      c.drawRect(rect, Paint()..color = wt.b);
+      c.drawRect(rect, _fill(wt.b));
       for (var i = 0; i < 6; i++) {
         final r = RRect.fromRectAndRadius(Rect.fromLTWH(i * width / 6 + 2, y + 2, width / 6 - 4, h - 4), const Radius.circular(3));
-        c.drawRRect(r, Paint()..color = wt.a);
+        c.drawRRect(r, _fill(wt.a));
         for (var k = 0; k < 2; k++) {
-          c.drawCircle(Offset(i * width / 6 + 8, y + 8 + k * (h - 16)), 1.5, Paint()..color = wt.b);
+          c.drawCircle(Offset(i * width / 6 + 8, y + 8 + k * (h - 16)), 1.5, _fill(wt.b));
         }
       }
     case 5: // bunker
-      c.drawRect(rect, Paint()..color = wt.b);
-      c.drawRect(Rect.fromLTWH(0, y, width, 6), Paint()..color = wt.a);
+      c.drawRect(rect, _fill(wt.b));
+      c.drawRect(Rect.fromLTWH(0, y, width, 6), _fill(wt.a));
       for (var i = 0; i < 4; i++) {
-        c.drawRect(Rect.fromLTWH(i * width / 4 + 4, y + 10, width / 4 - 8, 6), Paint()..color = wt.a.withValues(alpha: 0.7));
+        c.drawRect(Rect.fromLTWH(i * width / 4 + 4, y + 10, width / 4 - 8, 6), _fill(wt.a.withValues(alpha: 0.7)));
       }
-      c.drawRect(Rect.fromLTWH(0, y + h - 5, width, 5), Paint()..color = wt.a);
+      c.drawRect(Rect.fromLTWH(0, y + h - 5, width, 5), _fill(wt.a));
     case 6: // energy
-      c.drawRect(rect, Paint()..color = wt.b.withValues(alpha: 0.35));
+      c.drawRect(rect, _fill(wt.b.withValues(alpha: 0.35)));
       final glow = Paint()
         ..color = wt.a.withValues(alpha: 0.8)
         ..style = PaintingStyle.stroke
@@ -623,12 +668,12 @@ void drawWall(Canvas c, int tier, double hpFrac, double width, double h) {
       c.drawRect(rect, glow..strokeWidth = 3);
   }
   // top rim light
-  c.drawRect(Rect.fromLTWH(0, y, width, 2), Paint()..color = const Color(0x66FFFFFF));
+  c.drawRect(Rect.fromLTWH(0, y, width, 2), _fill(const Color(0x66FFFFFF)));
   // damage overlay
   if (hpFrac < 0.99) {
     c.drawRect(
       Rect.fromLTWH(0, y, width * (1 - hpFrac), h),
-      Paint()..color = const Color(0x66000000),
+      _fill(const Color(0x66000000)),
     );
     final crackP = Paint()
       ..color = const Color(0xAA000000)
@@ -653,20 +698,20 @@ void drawWall(Canvas c, int tier, double hpFrac, double width, double h) {
 void drawTurret(Canvas c, double x, double t) {
   c.save();
   c.translate(x, kWallY);
-  c.drawRect(const Rect.fromLTWH(-8, -16, 16, 16), Paint()..color = const Color(0xFF495057));
-  c.drawCircle(Offset.zero, 8, Paint()..color = const Color(0xFF6C757D));
+  c.drawRect(const Rect.fromLTWH(-8, -16, 16, 16), _fill(const Color(0xFF495057)));
+  c.drawCircle(Offset.zero, 8, _fill(const Color(0xFF6C757D)));
   c.save();
   c.rotate(math.sin(t * 1.7) * 0.2);
-  c.drawRect(const Rect.fromLTWH(-2, -30, 4, 16), Paint()..color = const Color(0xFF343A40));
+  c.drawRect(const Rect.fromLTWH(-2, -30, 4, 16), _fill(const Color(0xFF343A40)));
   c.restore();
-  c.drawCircle(const Offset(0, -18), 3, Paint()..color = const Color(0xFFFFD60A));
+  c.drawCircle(const Offset(0, -18), 3, _fill(const Color(0xFFFFD60A)));
   c.restore();
 }
 
 // ---------- gate ----------
 void drawGate(Canvas c, Gate g, double hpFrac) {
   final rect = Rect.fromLTWH(g.x, g.y, g.w, g.h);
-  c.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(6)), Paint()..color = const Color(0x554CC9F0));
+  c.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(6)), _fill(const Color(0x554CC9F0)));
   c.drawRRect(
     RRect.fromRectAndRadius(rect, const Radius.circular(6)),
     Paint()
@@ -681,7 +726,7 @@ void drawGate(Canvas c, Gate g, double hpFrac) {
     ..lineTo(g.x + g.w * 0.2, g.y + g.h - 6)
     ..lineTo(g.x + g.w * 0.05, g.y + g.h - 6)
     ..close();
-  c.drawPath(shine, Paint()..color = const Color(0x33FFFFFF));
+  c.drawPath(shine, _fill(const Color(0x33FFFFFF)));
   final label = switch (g.kind) {
     'heal' => '+HP',
     'coins' => 'COIN',
@@ -694,7 +739,7 @@ void drawGate(Canvas c, Gate g, double hpFrac) {
   if (hpFrac < 1) {
     c.drawRect(
       Rect.fromLTWH(g.x, g.y + g.h - 3, g.w * hpFrac, 3),
-      Paint()..color = const Color(0xFF4CC9F0),
+      _fill(const Color(0xFF4CC9F0)),
     );
   }
   final cracks = ((1 - hpFrac) * 5).round();

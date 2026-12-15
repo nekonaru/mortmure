@@ -88,8 +88,20 @@ class FxSystem {
   final List<Gib> gibs = [];
   final List<CoinFlyer> flyers = [];
 
+  /// Adaptive quality scale (1.0 full, lower on slow devices). Set by the
+  /// battle screen from [FrameBudgetTracker.level].
+  double quality = 1.0;
+
+  static const int kMaxParticles = 420;
+  static const int kMaxTexts = 24;
+  static const int kMaxGibs = 140;
+
+  final Paint _paint = Paint();
+  final Map<String, TextPainter> _textCache = {};
+
   void burst(double x, double y, Color color, {int n = 8, double speed = 90, double size = 3}) {
-    for (var i = 0; i < n; i++) {
+    final count = math.max(1, (n * quality).round());
+    for (var i = 0; i < count; i++) {
       final a = rand(0, math.pi * 2);
       final s = rand(speed * 0.3, speed);
       parts.add(Particle(
@@ -102,10 +114,15 @@ class FxSystem {
         size: rand(size * 0.5, size * 1.6),
       ));
     }
+    // Hard cap so a crowded screen can never blow the frame budget.
+    if (parts.length > kMaxParticles) {
+      parts.removeRange(0, parts.length - kMaxParticles);
+    }
   }
 
   void pop(double x, double y, String text, Color color, {double size = 14}) {
     texts.add(PopText(x, y, text, color, size: size));
+    if (texts.length > kMaxTexts) texts.removeRange(0, texts.length - kMaxTexts);
   }
 
   void gib(double x, double y, Color color, {int n = 3, bool big = false}) {
@@ -120,6 +137,7 @@ class FxSystem {
         isHead: i == 0 && big,
       )..vrot = rand(-8, 8));
     }
+    if (gibs.length > kMaxGibs) gibs.removeRange(0, gibs.length - kMaxGibs);
   }
 
   void coin(double x, double y) => flyers.add(CoinFlyer(x, y));
@@ -145,31 +163,43 @@ class FxSystem {
   }
 
   void draw(Canvas c) {
+    // One reused Paint for the whole hot loop: no per-item allocation.
+    final paint = _paint;
     for (final p in parts) {
       final t = (1 - p.age / p.life).clamp(0.0, 1.0);
-      final paint = Paint()..color = p.color.withValues(alpha: t);
+      paint
+        ..color = p.color.withValues(alpha: t)
+        ..style = PaintingStyle.fill
+        ..strokeWidth = 0
+        ..shader = null;
       final rad = p.size * (0.5 + t * 0.8);
       final spd = math.sqrt(p.vx * p.vx + p.vy * p.vy);
       if (spd > 60) {
         // fast particles stretch into streaks so hits read as direction
         final dx = p.vx / spd, dy = p.vy / spd;
+        paint
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = rad
+          ..strokeCap = StrokeCap.round;
         c.drawLine(
           Offset(p.x - dx * rad * 2.2, p.y - dy * rad * 2.2),
           Offset(p.x, p.y),
-          paint
-            ..strokeWidth = rad
-            ..strokeCap = StrokeCap.round,
+          paint,
         );
       } else {
         c.drawCircle(Offset(p.x, p.y), rad, paint);
       }
     }
+    paint
+      ..style = PaintingStyle.fill
+      ..strokeWidth = 0
+      ..strokeCap = StrokeCap.butt;
     for (final g in gibs) {
       final t = (1 - g.age / g.life).clamp(0.0, 1.0);
       c.save();
       c.translate(g.x, g.y);
       c.rotate(g.rot);
-      final paint = Paint()..color = g.color.withValues(alpha: t);
+      paint.color = g.color.withValues(alpha: t);
       if (g.isHead) {
         c.drawCircle(Offset.zero, g.size, paint);
       } else {
@@ -179,8 +209,10 @@ class FxSystem {
     }
     for (final f in flyers) {
       final t = (1 - f.age / f.life).clamp(0.0, 1.0);
-      c.drawCircle(Offset(f.x, f.y), 4, Paint()..color = const Color(0xFFFFD60A).withValues(alpha: t));
-      c.drawCircle(Offset(f.x, f.y), 2, Paint()..color = const Color(0xFFFFB703).withValues(alpha: t));
+      paint.color = const Color(0xFFFFD60A).withValues(alpha: t);
+      c.drawCircle(Offset(f.x, f.y), 4, paint);
+      paint.color = const Color(0xFFFFB703).withValues(alpha: t);
+      c.drawCircle(Offset(f.x, f.y), 2, paint);
     }
   }
 
@@ -189,7 +221,17 @@ class FxSystem {
       final a = (1 - t.age / PopText.life).clamp(0.0, 1.0);
       // overshoot pop: quick grow, then settle back to normal size
       final pop = t.age < 0.12 ? 0.6 + t.age / 0.12 * 0.55 : 1.15 - math.min(0.15, (t.age - 0.12) * 0.8);
-      final tp = make(t.text, t.color.withValues(alpha: a), t.size);
+      // Quantize alpha to 1/6 steps so the layout cache actually hits
+      // instead of rebuilding a TextPainter every frame for every text.
+      final qa = (a * 6).round() / 6;
+      final color = t.color.withValues(alpha: qa);
+      final key = '${t.text}|${t.size}|${color.toARGB32()}';
+      var tp = _textCache[key];
+      if (tp == null) {
+        if (_textCache.length > 96) _textCache.clear();
+        tp = make(t.text, color, t.size);
+        _textCache[key] = tp;
+      }
       c.save();
       c.translate(t.x, t.y);
       c.rotate(t.rot);
@@ -200,4 +242,60 @@ class FxSystem {
   }
 
   bool get calm => parts.isEmpty && texts.isEmpty && gibs.isEmpty && flyers.isEmpty;
+}
+
+/// Adaptive quality controller for low-end phones.
+/// Tracks an exponential moving average of frame time and steps the
+/// quality level up or down with hysteresis, so effects come back when
+/// the device recovers instead of flickering every frame.
+class FrameBudgetTracker {
+  static const int kFull = 0;
+  static const int kReduced = 1;
+  static const int kMinimum = 2;
+
+  double emaMs = 16.7;
+  int level = kFull;
+  int _samples = 0;
+  int _sinceChange = 0;
+
+  /// Particle count scale for [level].
+  static double particleScaleForLevel(int level) => switch (level) {
+        kReduced => 0.6,
+        kMinimum => 0.35,
+        _ => 1.0,
+      };
+
+  /// Shot trail circles to draw for [level] (0 means no trails).
+  static int trailCountForLevel(int level) => switch (level) {
+        kReduced => 1,
+        kMinimum => 0,
+        _ => 3,
+      };
+
+  /// Feeds one frame duration in seconds. Returns the current level.
+  int add(double dtSeconds) {
+    final ms = dtSeconds * 1000;
+    // Ignore absurd spikes (app switch, breakpoint) so they cannot
+    // permanently demote a healthy device.
+    if (ms > 0 && ms < 250) emaMs = emaMs * 0.92 + ms * 0.08;
+    _samples++;
+    _sinceChange++;
+    if (_samples >= 40 && _sinceChange >= 40) {
+      if (emaMs > 21 && level < kMinimum) {
+        level++;
+        _sinceChange = 0;
+      } else if (emaMs < 12.5 && level > kFull) {
+        level--;
+        _sinceChange = 0;
+      }
+    }
+    return level;
+  }
+
+  void reset() {
+    emaMs = 16.7;
+    level = kFull;
+    _samples = 0;
+    _sinceChange = 0;
+  }
 }
