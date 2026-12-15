@@ -148,7 +148,21 @@ class FxSystem {
     for (final p in parts) {
       final t = (1 - p.age / p.life).clamp(0.0, 1.0);
       final paint = Paint()..color = p.color.withValues(alpha: t);
-      c.drawCircle(Offset(p.x, p.y), p.size * (0.5 + t * 0.8), paint);
+      final rad = p.size * (0.5 + t * 0.8);
+      final spd = math.sqrt(p.vx * p.vx + p.vy * p.vy);
+      if (spd > 60) {
+        // fast particles stretch into streaks so hits read as direction
+        final dx = p.vx / spd, dy = p.vy / spd;
+        c.drawLine(
+          Offset(p.x - dx * rad * 2.2, p.y - dy * rad * 2.2),
+          Offset(p.x, p.y),
+          paint
+            ..strokeWidth = rad
+            ..strokeCap = StrokeCap.round,
+        );
+      } else {
+        c.drawCircle(Offset(p.x, p.y), rad, paint);
+      }
     }
     for (final g in gibs) {
       final t = (1 - g.age / g.life).clamp(0.0, 1.0);
