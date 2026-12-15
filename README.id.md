@@ -74,6 +74,7 @@
 | **40 tipe zombie** | Runner, brute, spitter, bershield, berarmor, bomber, flyer, wraith yang memudar dan lainnya |
 | **Perilaku nyata** | Spitter meludah ke tembok, bomber meledak saat mati, flyer dan wraith berkedip, yang berarmor menahan damage |
 | **40 desain boss** | Setiap boss membawa set gerakan berbeda dari 13 kemampuan, dan setelah 40 area pertama mereka kembali lebih kuat |
+| **Koleksi boss** | Semua 40 boss dengan potret, status terkunci atau terkalahkan, dan tip untuk setiap gerakan |
 
 ### Progresi
 
@@ -93,6 +94,7 @@
 | **Hadiah harian 7 hari** | Streak yang membayar koin sesuai pemasukan dan gem |
 | **Roda keberuntungan** | Spin gratis setiap 4 jam, atau 5 gem untuk spin tambahan |
 | **Penghasilan offline** | Koin terkumpul saat kamu pergi, hingga 2 jam |
+| **Notifikasi pengingat** | Pengingat OS opsional untuk hadiah harian, spin roda gratis dan comeback, mati secara default |
 | **VIP pass** | Tujuh hari dengan gem: +50% koin dari setiap zombie, dan roda bisa memberi satu hari VIP |
 | **7 skin prajurit** | Skin kosmetik dengan gem atau koin, dua di antaranya punya aura menyala |
 
@@ -105,6 +107,7 @@
 | **Haptics** | Umpan balik getar pada pukulan besar, memakai mesin haptic platform |
 | **Cuaca** | Setiap tema punya lapisan cuacanya sendiri: hujan, salju, bara, kabut, spora dan lainnya |
 | **Build native** | Flutter dan Dart dikompilasi AOT ke kode mesin native di Android dan iOS, bukan web view |
+| **Performa HP kelas bawah** | Latar statis direkam sekali, paint dan layout teks dipakai ulang, dan efek turun otomatis saat frame time panjang |
 
 ---
 
@@ -238,7 +241,7 @@ mortmure/
 â”‚   â”‚   â””â”€â”€ profile.dart          # save data, upgrade, mata uang, persistence
 â”‚   â””â”€â”€ ui/
 â”‚       â”œâ”€â”€ screens.dart          # layar peta
-â”‚       â”œâ”€â”€ sheets.dart           # store, roda, harian, skin, lore, pengaturan
+â”‚       â”œâ”€â”€ sheets.dart           # store, roda, harian, skin, koleksi boss, lore, pengaturan
 â”‚       â””â”€â”€ widgets.dart          # komponen UI bersama dan palet
 â”œâ”€â”€ test/                         # test unit, battle dan widget
 â”œâ”€â”€ tools/

@@ -74,6 +74,7 @@
 | **40 zombie types** | Runners, brutes, spitters, shielded, armored, bombers, flyers, phasing wraiths and more |
 | **Real behaviors** | Spitters lob at the wall, bombers blast it on death, flyers and wraiths shimmer, armored ones soak damage |
 | **40 boss designs** | Each boss brings a different move set of 13 abilities, and after the first 40 areas they come back stronger |
+| **Boss collection** | All 40 bosses with portraits, locked or defeated state, and a tip for every move |
 
 ### Progression
 
@@ -93,6 +94,7 @@
 | **7 day daily reward** | A streak that pays income-scaled coins and gems |
 | **Lucky wheel** | A free spin every 4 hours, or 5 gems for an extra one |
 | **Offline earnings** | Coins collect while you are away, up to 2 hours |
+| **Reminder notifications** | Optional OS reminders for the daily reward, free wheel spin and comeback, off by default |
 | **VIP pass** | Seven days for gems: +50% coins from every zombie, and the wheel can drop a VIP day |
 | **7 soldier skins** | Cosmetic skins bought with gems or coins, two with a glowing aura |
 
@@ -105,6 +107,7 @@
 | **Haptics** | Impact feedback on the big hits, using the platform haptic engine |
 | **Weather** | Every theme has its own weather layer: rain, snow, embers, fog, spores and more |
 | **Native build** | Flutter and Dart compiled AOT to native machine code on Android and iOS, no web view |
+| **Low-end performance** | The static background is recorded once, paints and text layouts are reused, and effects step down automatically when frame time runs long |
 
 ---
 
@@ -238,7 +241,7 @@ mortmure/
 â”‚   â”‚   â””â”€â”€ profile.dart          # save data, upgrades, currency, persistence
 â”‚   â””â”€â”€ ui/
 â”‚       â”œâ”€â”€ screens.dart          # map screen
-â”‚       â”œâ”€â”€ sheets.dart           # store, wheel, daily, skins, lore, settings
+â”‚       â”œâ”€â”€ sheets.dart           # store, wheel, daily, skins, boss collection, lore, settings
 â”‚       â””â”€â”€ widgets.dart          # shared UI pieces and palette
 â”œâ”€â”€ test/                         # unit, battle and widget tests
 â”œâ”€â”€ tools/

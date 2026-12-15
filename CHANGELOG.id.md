@@ -1,3 +1,16 @@
+## v1.3.0
+
+Koleksi boss, notifikasi pengingat dan renderer battle yang lebih cepat.
+
+### Fitur baru
+
+- **Koleksi boss.** Semua 40 boss dengan potret, status terkunci atau terkalahkan, dan tip untuk setiap gerakan, termasuk gerakan strafe yang sebelumnya belum punya entri.
+- **Notifikasi pengingat.** Pengingat OS opsional (mati secara default) untuk hadiah harian, spin roda gratis dan kembali setelah jeda.
+
+### Peningkatan
+
+- **Performa HP kelas bawah.** Latar statis direkam sekali lalu diputar ulang, paint dan layout teks dipakai ulang bukan dialokasi per frame, efek dibatasi, dan kualitas turun otomatis saat frame time panjang.
+
 ## v1.2.8
 
 Menu sekarang terdengar seperti area tempatmu berada.

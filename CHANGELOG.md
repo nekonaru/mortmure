@@ -1,3 +1,16 @@
+## v1.3.0
+
+Boss collection, reminder notifications and a faster battle renderer.
+
+### New features
+
+- **Boss collection.** All 40 bosses with portraits, locked or defeated state, and a tip for every move, including the strafe move that had no entry before.
+- **Reminder notifications.** Optional OS reminders (off by default) for the daily reward, the free wheel spin and coming back after a break.
+
+### Improvements
+
+- **Low-end performance.** The static background is recorded once and replayed, paints and text layouts are reused instead of allocated per frame, effects are capped, and quality steps down automatically when frame time runs long.
+
 ## v1.2.8
 
 The menu sounds like the area you are in, too.
