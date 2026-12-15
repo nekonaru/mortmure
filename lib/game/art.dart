@@ -259,6 +259,11 @@ void drawZombie(Canvas c, Zombie z, double scale, double t) {
     Paint()..color = const Color(0x66000000),
   );
 
+  // press toward the wall when attacking it
+  if (z.y > kWallY - z.r * 2) {
+    c.translate(0, -math.max(0.0, 0.22 - z.attackT) * 16);
+  }
+
   c.translate(0, hover);
 
   if (z.fly) {

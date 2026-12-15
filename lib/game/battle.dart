@@ -57,6 +57,7 @@ class Zombie {
   bool enraged = false;
   double shellT = 0;
   double invulnT = 0;
+  double stun = 0;
   double regenT = 0;
   double fade = 1;
 
@@ -604,6 +605,7 @@ class Battle {
     final actual = dmg * (1 - z.armor.clamp(0.0, 0.8));
     z.hp -= actual;
     z.hitFlash = 0.12;
+    z.stun = math.min(0.08, z.stun + 0.03);
     if (z.isBoss) {
       fx.burst(z.x, z.y - z.r, color, n: 3, speed: 80, size: 2);
       if (math.Random().nextDouble() < 0.25) {
@@ -668,6 +670,7 @@ class Battle {
       if (z.slow > 0) z.slow -= dt;
       if (z.shellT > 0) z.shellT -= dt;
       if (z.invulnT > 0) z.invulnT -= dt;
+      if (z.stun > 0) z.stun -= dt;
       if (z.regenT > 0) {
         z.regenT -= dt;
         z.hp = math.min(z.maxHp, z.hp + z.maxHp * 0.02 * dt);
@@ -701,7 +704,11 @@ class Battle {
 
       final speedF = z.isBoss ? _bossMove(z, dt) : 1.0;
       if (z.y < kWallY - z.r * 0.2) {
-        z.y += sp * speedF * perspective(z.y, hz0) * dt;
+        if (z.stun > 0) {
+          // hit stun: a burst of fire staggers the walk for a moment
+        } else {
+          z.y += sp * speedF * perspective(z.y, hz0) * dt;
+        }
         z.x += math.sin(z.wob) * 6 * dt;
         if (z.isBoss && z.moveNow == 'strafe') {
           z.x += math.cos(t * 2) * 60 * dt;
