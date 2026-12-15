@@ -1,3 +1,11 @@
+## v1.2.5
+
+Darah, percikan dan serpihan sekarang terbang ke arah pukulan.
+
+### Peningkatan
+
+- **Partikel berarah.** Partikel cepat memanjang jadi garis, jadi setiap hantaman terbaca sebagai cipratan, bukan titik.
+
 ## v1.2.4
 
 Sentuhan kecil yang membuat pertarungan terasa fisik.

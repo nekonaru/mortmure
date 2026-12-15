@@ -1,3 +1,11 @@
+## v1.2.5
+
+Blood, sparks and debris now fly in the direction of the hit.
+
+### Improvements
+
+- **Directional particles.** Fast particles stretch into streaks, so every impact reads as a spray instead of a dot.
+
 ## v1.2.4
 
 Small touches that make the fight feel physical.
