@@ -1,3 +1,11 @@
+## v1.2.8
+
+Menu sekarang terdengar seperti area tempatmu berada.
+
+### Peningkatan
+
+- **Musik menu per area.** Trek peta bergeser nada mengikuti tema area, sama seperti trek battle.
+
 ## v1.2.7
 
 Setiap desain boss sekarang punya kehadirannya sendiri.

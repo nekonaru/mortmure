@@ -28,7 +28,7 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void initState() {
     super.initState();
-    Sound.i.music('menu');
+    Sound.i.music('menu_${levelSpec(p.level).area % 8}');
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkOffline());
   }
 

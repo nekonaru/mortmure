@@ -1,3 +1,11 @@
+## v1.2.8
+
+The menu sounds like the area you are in, too.
+
+### Improvements
+
+- **Menu music per area.** The map track shifts key with the area theme, matching the battle track.
+
 ## v1.2.7
 
 Every boss design now has its own presence.
