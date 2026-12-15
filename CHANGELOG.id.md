@@ -1,3 +1,11 @@
+## v1.2.7
+
+Setiap desain boss sekarang punya kehadirannya sendiri.
+
+### Peningkatan
+
+- **Aura per boss.** Aura boss bergilir empat palet warna dan tempo denyut per desain, di atas kulit, pakaian dan aksesorinya sendiri.
+
 ## v1.2.6
 
 Setiap area sekarang terdengar berbeda.

@@ -1,3 +1,11 @@
+## v1.2.7
+
+Every boss design now has its own presence.
+
+### Improvements
+
+- **Per-boss aura.** Boss auras cycle four colour palettes and pulse tempos by design, on top of their own skin, cloth and accessory.
+
 ## v1.2.6
 
 Every area sounds different now.

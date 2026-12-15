@@ -21,6 +21,7 @@ class Zombie {
     required this.coin,
     required this.r,
     this.isBoss = false,
+    this.bossStyle = 0,
     this.bossName = '',
     this.moves = const [],
     this.skin = const Color(0xFF8DBB8B),
@@ -37,6 +38,7 @@ class Zombie {
   final int typeIndex;
   double x, y, hp, maxHp, speed, dps, coin, r;
   final bool isBoss;
+  final int bossStyle;
   final String bossName;
   final List<String> moves;
   final Color skin, cloth;
@@ -353,6 +355,7 @@ class Battle {
       coin: 60 * spec.coinMul,
       r: 26,
       isBoss: true,
+      bossStyle: spec.area % kBosses.length,
       bossName: d.name,
       moves: d.moves,
       skin: d.skin,

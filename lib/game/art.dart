@@ -266,7 +266,7 @@ void drawZombie(Canvas c, Zombie z, double scale, double t) {
 
   if (z.isBoss) {
     // boss presence: pulsing aura, ground ring and shoulder spikes
-    final pulse = 0.85 + 0.15 * math.sin(t * 5);
+    final pulse = 0.85 + 0.15 * math.sin(t * (5 + z.bossStyle % 3));
     c.drawCircle(Offset(0, -r * 1.5), r * 2.3 * pulse, Paint()..color = z.skin.withValues(alpha: 0.12));
     c.drawCircle(Offset(0, -r * 1.5), r * 1.7, Paint()..color = z.skin.withValues(alpha: 0.1));
     c.drawOval(
@@ -274,7 +274,7 @@ void drawZombie(Canvas c, Zombie z, double scale, double t) {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
-        ..color = const Color(0x88FF4D6D),
+        ..color = [const Color(0x88FF4D6D), const Color(0x884CC9F0), const Color(0x889D4EDD), const Color(0x88FFD60A)][z.bossStyle % 4],
     );
     final spike = Path()
       ..moveTo(-r * 0.6, -r * 1.9)
