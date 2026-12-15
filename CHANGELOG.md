@@ -1,3 +1,11 @@
+## v1.3.2
+
+The battle HUD stops rebuilding its widget tree every frame.
+
+### Improvements
+
+- **HUD repaint split.** The painter repaints through a notifier each frame while the HUD refreshes at 15 fps, so a tick no longer rebuilds the whole screen tree on low-end phones.
+
 ## v1.3.1
 
 Last allocations removed from the zombie artist, and the end screen stops repainting.

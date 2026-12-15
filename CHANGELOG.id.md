@@ -1,3 +1,11 @@
+## v1.3.2
+
+HUD battle berhenti membangun ulang pohon widget setiap frame.
+
+### Peningkatan
+
+- **Pemisahan repaint HUD.** Painter repaint lewat notifier setiap frame sementara HUD diperbarui 15 fps, jadi satu tick tidak lagi membangun ulang seluruh pohon layar di HP kelas bawah.
+
 ## v1.3.1
 
 Alokasi terakhir hilang dari penggambar zombie, dan layar akhir berhenti repaint.
