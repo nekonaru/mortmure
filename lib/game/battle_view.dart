@@ -38,6 +38,11 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
   double time = 0;
   ZombieType? newCard;
   final FrameBudgetTracker _tracker = FrameBudgetTracker();
+  // Repaint drivers. The painter listens every frame, the HUD only every
+  // fourth frame (15 fps), so a tick no longer rebuilds the whole tree.
+  final ValueNotifier<int> _frame = ValueNotifier<int>(0);
+  final ValueNotifier<int> _hudTick = ValueNotifier<int>(0);
+  int _tickCount = 0;
 
   Battle get battle => _battle!;
 
@@ -52,6 +57,8 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
   @override
   void dispose() {
     _ticker.dispose();
+    _frame.dispose();
+    _hudTick.dispose();
     super.dispose();
   }
 
@@ -88,18 +95,22 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
     }
     // After the battle ends, repaint only while leftover effects settle.
     // Once the effect system is calm the end panel is static, so stop
-    // repainting entirely instead of burning frames behind it.
+    // repainting entirely instead of burning frames behind it. The end
+    // transition still needs one parent rebuild so the panel appears.
     if (_battle != null && battle.state != 'play') {
       if (!_endShown) {
         _endShown = true;
+        _frame.value++;
         if (mounted) setState(() {});
         return;
       }
-      if (!battle.fx.calm && mounted) setState(() {});
+      if (!battle.fx.calm) _frame.value++;
       return;
     }
     _endShown = false;
-    if (mounted) setState(() {});
+    _tickCount++;
+    _frame.value++;
+    if (_tickCount % 4 == 0) _hudTick.value++;
   }
 
   void _pauseToggle() {
@@ -134,14 +145,20 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
               behavior: HitTestBehavior.opaque,
               onPanStart: (d) => _aim(d.localPosition),
               onPanUpdate: (d) => _aim(d.localPosition),
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  size: Size(box.maxWidth, box.maxHeight),
-                  painter: _BattlePainter(battle, widget.profile, time, h, s, top, _tracker.level),
+              child: AnimatedBuilder(
+                animation: _frame,
+                builder: (context, _) => RepaintBoundary(
+                  child: CustomPaint(
+                    size: Size(box.maxWidth, box.maxHeight),
+                    painter: _BattlePainter(battle, widget.profile, time, h, s, top, _tracker.level),
+                  ),
                 ),
               ),
             ),
-            _hud(context),
+            AnimatedBuilder(
+              animation: _hudTick,
+              builder: (context, _) => _hud(context),
+            ),
             if (battle.state == 'won') _victory(context),
             if (battle.state == 'lost') _defeat(context),
             if (paused) _pauseOverlay(context),
