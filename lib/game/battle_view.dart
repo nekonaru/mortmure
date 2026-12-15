@@ -43,7 +43,7 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
     super.initState();
     _ticker = createTicker(_tick)..start();
     widget.profile.save();
-    Sound.i.music('battle');
+    Sound.i.music('battle_${levelSpec(widget.level).area % 8}');
   }
 
   @override

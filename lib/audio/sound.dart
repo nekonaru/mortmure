@@ -114,9 +114,11 @@ class Sound {
   Uint8List _buildMusic(String track) {
     final samples = <double>[];
     const len = _rate * 8;
-    final battle = track == 'battle' || track == 'boss';
-    final boss = track == 'boss';
-    final root = boss ? 49.0 : (battle ? 55.0 : 65.0);
+    final base = track.split('_').first;
+    final themeIdx = int.tryParse(track.split('_').last) ?? 0;
+    final battle = base == 'battle' || base == 'boss';
+    final boss = base == 'boss';
+    final root = (boss ? 49.0 : (battle ? 55.0 : 65.0)) * math.pow(2, themeIdx / 12).toDouble();
     for (var i = 0; i < len; i++) {
       final t = i / _rate;
       final beat = (t * (battle ? 2.2 : 1.4)).floor();

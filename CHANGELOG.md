@@ -1,3 +1,11 @@
+## v1.2.6
+
+Every area sounds different now.
+
+### Improvements
+
+- **Per-area music.** The battle track shifts key with the area's theme, so each of the 8 sceneries has its own pitch.
+
 ## v1.2.5
 
 Blood, sparks and debris now fly in the direction of the hit.

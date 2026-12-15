@@ -1,3 +1,11 @@
+## v1.2.6
+
+Setiap area sekarang terdengar berbeda.
+
+### Peningkatan
+
+- **Musik per area.** Trek battle bergeser nada mengikuti tema area, jadi masing-masing dari 8 pemandangan punya nadanya sendiri.
+
 ## v1.2.5
 
 Darah, percikan dan serpihan sekarang terbang ke arah pukulan.
