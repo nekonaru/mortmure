@@ -1,3 +1,12 @@
+## v1.2.2
+
+Combat feels heavier: hits stagger the horde and attackers lean into the wall.
+
+### Improvements
+
+- **Hit stun.** A burst of fire briefly staggers a zombie's walk.
+- **Wall lunge.** Zombies pressing the wall lean into each strike.
+
 ## v1.2.1
 
 Endless mode keeps its teeth: the horde curve now scales slightly harder in the late game.

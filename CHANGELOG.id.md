@@ -1,3 +1,12 @@
+## v1.2.2
+
+Pertarungan terasa lebih berbobot: tembakan membuat zombie terhuyung dan penyerang menekan ke tembok.
+
+### Peningkatan
+
+- **Hit stun.** Tembakan beruntun sebentar membuat langkah zombie terhuyung.
+- **Wall lunge.** Zombie yang menekan tembok ikut mendorong di setiap pukulan.
+
 ## v1.2.1
 
 Mode tanpa akhir tetap menantang: kurva gerombolan sekarang naik sedikit lebih keras di akhir.
