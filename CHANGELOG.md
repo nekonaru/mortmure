@@ -1,3 +1,12 @@
+## v1.2.3
+
+Bosses now look and sound like bosses.
+
+### Improvements
+
+- **Boss presence.** A pulsing aura, a ground ring and shoulder spikes set bosses apart from the horde.
+- **Boss music.** A darker, faster track takes over when a boss spawns.
+
 ## v1.2.2
 
 Combat feels heavier: hits stagger the horde and attackers lean into the wall.

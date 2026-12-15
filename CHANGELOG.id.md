@@ -1,3 +1,12 @@
+## v1.2.3
+
+Boss sekarang tampil dan terdengar seperti boss.
+
+### Peningkatan
+
+- **Kehadiran boss.** Aura berdenyut, cincin di tanah dan duri bahu membedakan boss dari gerombolan.
+- **Musik boss.** Trek yang lebih gelap dan cepat mengambil alih saat boss muncul.
+
 ## v1.2.2
 
 Pertarungan terasa lebih berbobot: tembakan membuat zombie terhuyung dan penyerang menekan ke tembok.

@@ -105,7 +105,7 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
         s = vp.scale;
         final h = vp.gameHeight;
         _battle ??= Battle(spec: levelSpec(widget.level), profile: widget.profile, height: h)
-          ..onSound = (n) => Sound.i.play(n);
+          ..onSound = (n) { Sound.i.play(n); if (n == 'boss') Sound.i.music('boss'); };
         final top = (box.maxHeight - h * s) / 2;
         return Stack(
           children: [
@@ -266,7 +266,7 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
         _button('RETRY', const Color(0xFF3A86FF), () {
           setState(() {
             _battle = Battle(spec: levelSpec(widget.level), profile: widget.profile, height: battle.height)
-              ..onSound = (n) => Sound.i.play(n);
+              ..onSound = (n) { Sound.i.play(n); if (n == 'boss') Sound.i.music('boss'); };
             settled = false;
             revives = 0;
             time = 0;

@@ -264,6 +264,33 @@ void drawZombie(Canvas c, Zombie z, double scale, double t) {
     c.translate(0, -math.max(0.0, 0.22 - z.attackT) * 16);
   }
 
+  if (z.isBoss) {
+    // boss presence: pulsing aura, ground ring and shoulder spikes
+    final pulse = 0.85 + 0.15 * math.sin(t * 5);
+    c.drawCircle(Offset(0, -r * 1.5), r * 2.3 * pulse, Paint()..color = z.skin.withValues(alpha: 0.12));
+    c.drawCircle(Offset(0, -r * 1.5), r * 1.7, Paint()..color = z.skin.withValues(alpha: 0.1));
+    c.drawOval(
+      Rect.fromCenter(center: Offset(0, 0), width: r * 2.4, height: r * 0.6),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = const Color(0x88FF4D6D),
+    );
+    final spike = Path()
+      ..moveTo(-r * 0.6, -r * 1.9)
+      ..lineTo(-r * 1.0, -r * 2.4)
+      ..lineTo(-r * 0.2, -r * 2.1)
+      ..close();
+    final spike2 = Path()
+      ..moveTo(r * 0.6, -r * 1.9)
+      ..lineTo(r * 1.0, -r * 2.4)
+      ..lineTo(r * 0.2, -r * 2.1)
+      ..close();
+    final spikePaint = Paint()..color = const Color(0xFF1A1423);
+    c.drawPath(spike, spikePaint);
+    c.drawPath(spike2, spikePaint);
+  }
+
   c.translate(0, hover);
 
   if (z.fly) {

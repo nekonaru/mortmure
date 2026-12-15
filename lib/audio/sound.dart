@@ -112,12 +112,13 @@ class Sound {
   Uint8List _buildMusic(String track) {
     final samples = <double>[];
     const len = _rate * 8;
-    final battle = track == 'battle';
-    final root = battle ? 55.0 : 65.0;
+    final battle = track == 'battle' || track == 'boss';
+    final boss = track == 'boss';
+    final root = boss ? 49.0 : (battle ? 55.0 : 65.0);
     for (var i = 0; i < len; i++) {
       final t = i / _rate;
       final beat = (t * (battle ? 2.2 : 1.4)).floor();
-      final arp = [0, 3, 7, 10, 7, 3][beat % 6];
+      final arp = (boss ? const [0, 3, 6, 9, 6, 3] : const [0, 3, 7, 10, 7, 3])[beat % 6];
       final freq = root * math.pow(2, arp / 12).toDouble();
       final env = math.exp(-((t * (battle ? 2.2 : 1.4)) % 1) * 4);
       final drone = math.sin(2 * math.pi * root * 0.5 * t) * 0.18;

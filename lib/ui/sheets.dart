@@ -689,7 +689,7 @@ class _SettingsSheet extends StatelessWidget {
             const SizedBox(height: 10),
             GestureDetector(
               onLongPress: () => _adminPanel(context),
-              child: const Text('MORTMURE v1.2.2', style: TextStyle(color: Colors.white38, fontSize: 10)),
+              child: const Text('MORTMURE v1.2.3', style: TextStyle(color: Colors.white38, fontSize: 10)),
             ),
             const SizedBox(height: 2),
             const Text('Hold the line. Feed the wall.', style: TextStyle(color: Colors.white24, fontSize: 9)),
