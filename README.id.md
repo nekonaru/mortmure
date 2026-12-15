@@ -222,41 +222,43 @@ Hasilnya ada di `build/app/outputs/flutter-apk/app-release.apk`.
 
 ```
 mortmure/
-â”œâ”€â”€ lib/
-â”‚   â”œâ”€â”€ main.dart                 # entry aplikasi, theme, splash
-â”‚   â”œâ”€â”€ core.dart                 # konstanta ruang desain, RNG, formatting
-â”‚   â”œâ”€â”€ audio/
-â”‚   â”‚   â””â”€â”€ sound.dart            # efek suara dan musik WAV tersintesis
-â”‚   â”œâ”€â”€ data/                     # konten game statis (tanpa UI)
-â”‚   â”‚   â”œâ”€â”€ levels.dart           # formula level spec dan rencana spawn
-â”‚   â”‚   â”œâ”€â”€ weapons.dart          # 40 senjata dan 15 jenis proyektil
-â”‚   â”‚   â”œâ”€â”€ world.dart            # tema area, tier tembok, skin
-â”‚   â”‚   â””â”€â”€ zombies.dart          # 22 tipe zombie dan 10 desain boss
-â”‚   â”œâ”€â”€ game/
-â”‚   â”‚   â”œâ”€â”€ battle.dart           # simulasi pertarungan (logika murni)
-â”‚   â”‚   â”œâ”€â”€ battle_view.dart      # game loop, input, HUD, painter
-â”‚   â”‚   â”œâ”€â”€ art.dart              # gambar prosedural semuanya
-â”‚   â”‚   â””â”€â”€ fx.dart              # partikel, pop text, gibs, coin flyer
-â”‚   â”œâ”€â”€ meta/
-â”‚   â”‚   â””â”€â”€ profile.dart          # save data, upgrade, mata uang, persistence
-â”‚   â””â”€â”€ ui/
-â”‚       â”œâ”€â”€ screens.dart          # layar peta
-â”‚       â”œâ”€â”€ sheets.dart           # store, roda, harian, skin, koleksi boss, lore, pengaturan
-â”‚       â””â”€â”€ widgets.dart          # komponen UI bersama dan palet
-â”œâ”€â”€ test/                         # test unit, battle dan widget
-â”œâ”€â”€ tools/
-â”‚   â””â”€â”€ generate_icon.ps1         # membuat ulang ikon launcher
-â”œâ”€â”€ assets/
-â”‚   â”œâ”€â”€ brand/                    # ikon aplikasi master
-â”‚   â””â”€â”€ fonts/                    # font display dan notice-nya
-â”œâ”€â”€ android/                      # runner Android
-â”œâ”€â”€ ios/                          # runner iOS
-â”œâ”€â”€ .github/workflows/            # CI
-â”œâ”€â”€ pubspec.yaml
-â”œâ”€â”€ CHANGELOG.md                  # riwayat rilis (English)
-â”œâ”€â”€ CHANGELOG.id.md               # riwayat rilis (Bahasa Indonesia)
-â”œâ”€â”€ README.md                     # dokumentasi utama (English)
-â””â”€â”€ README.id.md                  # dokumentasi (Bahasa Indonesia)
+├── lib/
+│   ├── main.dart                 # entry aplikasi, theme, splash
+│   ├── core.dart                 # konstanta ruang desain, RNG, formatting
+│   ├── audio/
+│   │   └── sound.dart            # efek suara dan musik WAV tersintesis
+│   ├── data/                     # konten game statis (tanpa UI)
+│   │   ├── levels.dart           # formula level spec dan rencana spawn
+│   │   ├── weapons.dart          # 41 senjata dan 15 jenis proyektil
+│   │   ├── world.dart            # tema area, tier tembok, skin
+│   │   └── zombies.dart          # 40 tipe zombie, 40 desain boss dan 13 gerakan boss
+│   ├── game/
+│   │   ├── battle.dart           # simulasi pertarungan (logika murni)
+│   │   ├── battle_view.dart      # game loop, input, HUD, painter
+│   │   ├── art.dart              # gambar prosedural semuanya
+│   │   └── fx.dart              # partikel, pop text, gibs, coin flyer
+│   ├── meta/
+│   │   ├── profile.dart          # save data, upgrade, mata uang, persistence
+│   │   ├── reminders.dart        # aturan penjadwalan pengingat (logika murni)
+│   │   └── notifications.dart    # layanan penjadwalan notifikasi OS
+│   └── ui/
+│       ├── screens.dart          # layar peta
+│       ├── sheets.dart           # store, roda, harian, skin, koleksi boss, lore, pengaturan
+│       └── widgets.dart          # komponen UI bersama dan palet
+├── test/                         # test unit, battle dan widget
+├── tools/
+│   └── generate_icon.ps1         # membuat ulang ikon launcher
+├── assets/
+│   ├── brand/                    # ikon aplikasi master
+│   └── fonts/                    # font display dan notice-nya
+├── android/                      # runner Android
+├── ios/                          # runner iOS
+├── .github/workflows/            # CI
+├── pubspec.yaml
+├── CHANGELOG.md                  # riwayat rilis (English)
+├── CHANGELOG.id.md               # riwayat rilis (Bahasa Indonesia)
+├── README.md                     # dokumentasi utama (English)
+└── README.id.md                  # dokumentasi (Bahasa Indonesia)
 ```
 
 ---

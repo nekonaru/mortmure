@@ -222,41 +222,43 @@ The result is at `build/app/outputs/flutter-apk/app-release.apk`.
 
 ```
 mortmure/
-â”œâ”€â”€ lib/
-â”‚   â”œâ”€â”€ main.dart                 # app entry, theme, splash
-â”‚   â”œâ”€â”€ core.dart                 # design space constants, RNG, formatting
-â”‚   â”œâ”€â”€ audio/
-â”‚   â”‚   â””â”€â”€ sound.dart            # synthesized WAV sound effects and music
-â”‚   â”œâ”€â”€ data/                     # static game content (no UI)
-â”‚   â”‚   â”œâ”€â”€ levels.dart           # level spec formulas and spawn plans
-â”‚   â”‚   â”œâ”€â”€ weapons.dart          # 40 weapons and 15 projectile kinds
-â”‚   â”‚   â”œâ”€â”€ world.dart            # area themes, wall tiers, skins
-â”‚   â”‚   â””â”€â”€ zombies.dart          # 22 zombie types and 10 boss designs
-â”‚   â”œâ”€â”€ game/
-â”‚   â”‚   â”œâ”€â”€ battle.dart           # battle simulation (pure logic)
-â”‚   â”‚   â”œâ”€â”€ battle_view.dart      # game loop, input, HUD, painter
-â”‚   â”‚   â”œâ”€â”€ art.dart              # procedural drawing of everything
-â”‚   â”‚   â””â”€â”€ fx.dart               # particles, pop texts, gibs, coin flyers
-â”‚   â”œâ”€â”€ meta/
-â”‚   â”‚   â””â”€â”€ profile.dart          # save data, upgrades, currency, persistence
-â”‚   â””â”€â”€ ui/
-â”‚       â”œâ”€â”€ screens.dart          # map screen
-â”‚       â”œâ”€â”€ sheets.dart           # store, wheel, daily, skins, boss collection, lore, settings
-â”‚       â””â”€â”€ widgets.dart          # shared UI pieces and palette
-â”œâ”€â”€ test/                         # unit, battle and widget tests
-â”œâ”€â”€ tools/
-â”‚   â””â”€â”€ generate_icon.ps1         # regenerates the launcher icons
-â”œâ”€â”€ assets/
-â”‚   â”œâ”€â”€ brand/                    # master app icon
-â”‚   â””â”€â”€ fonts/                    # display font and its notice
-â”œâ”€â”€ android/                      # Android runner
-â”œâ”€â”€ ios/                          # iOS runner
-â”œâ”€â”€ .github/workflows/            # CI
-â”œâ”€â”€ pubspec.yaml
-â”œâ”€â”€ CHANGELOG.md                  # release history (English)
-â”œâ”€â”€ CHANGELOG.id.md               # release history (Bahasa Indonesia)
-â”œâ”€â”€ README.md                     # main documentation (English)
-â””â”€â”€ README.id.md                  # documentation (Bahasa Indonesia)
+├── lib/
+│   ├── main.dart                 # app entry, theme, splash
+│   ├── core.dart                 # design space constants, RNG, formatting
+│   ├── audio/
+│   │   └── sound.dart            # synthesized WAV sound effects and music
+│   ├── data/                     # static game content (no UI)
+│   │   ├── levels.dart           # level spec formulas and spawn plans
+│   │   ├── weapons.dart          # 41 weapons and 15 projectile kinds
+│   │   ├── world.dart            # area themes, wall tiers, skins
+│   │   └── zombies.dart          # 40 zombie types, 40 boss designs and 13 boss moves
+│   ├── game/
+│   │   ├── battle.dart           # battle simulation (pure logic)
+│   │   ├── battle_view.dart      # game loop, input, HUD, painter
+│   │   ├── art.dart              # procedural drawing of everything
+│   │   └── fx.dart               # particles, pop texts, gibs, coin flyers
+│   ├── meta/
+│   │   ├── profile.dart          # save data, upgrades, currency, persistence
+│   │   ├── reminders.dart        # reminder scheduling rules (pure logic)
+│   │   └── notifications.dart    # OS notification scheduling service
+│   └── ui/
+│       ├── screens.dart          # map screen
+│       ├── sheets.dart           # store, wheel, daily, skins, boss collection, lore, settings
+│       └── widgets.dart          # shared UI pieces and palette
+├── test/                         # unit, battle and widget tests
+├── tools/
+│   └── generate_icon.ps1         # regenerates the launcher icons
+├── assets/
+│   ├── brand/                    # master app icon
+│   └── fonts/                    # display font and its notice
+├── android/                      # Android runner
+├── ios/                          # iOS runner
+├── .github/workflows/            # CI
+├── pubspec.yaml
+├── CHANGELOG.md                  # release history (English)
+├── CHANGELOG.id.md               # release history (Bahasa Indonesia)
+├── README.md                     # main documentation (English)
+└── README.id.md                  # documentation (Bahasa Indonesia)
 ```
 
 ---

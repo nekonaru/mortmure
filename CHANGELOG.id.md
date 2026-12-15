@@ -1,3 +1,13 @@
+## v1.3.1
+
+Alokasi terakhir hilang dari penggambar zombie, dan layar akhir berhenti repaint.
+
+### Peningkatan
+
+- **Tanpa alokasi paint per zombie.** Garis tepi, cincin boss dan aksesoris sekarang memakai ulang paint scratch bersama, dan cuaca menipis di level kualitas lebih rendah.
+- **Layar akhir idle.** Setelah sisa efek reda, panel kemenangan dan kekalahan tidak lagi repaint 60 frame per detik di balik overlay.
+- **Docs dan CI.** Pohon proyek di kedua README diperbaiki (sebelumnya ter-encode ganda) dengan hitungan yang benar dan file meta baru, dan action workflow naik ke v5.
+
 ## v1.3.0
 
 Koleksi boss, notifikasi pengingat dan renderer battle yang lebih cepat.

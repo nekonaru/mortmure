@@ -1,3 +1,13 @@
+## v1.3.1
+
+Last allocations removed from the zombie artist, and the end screen stops repainting.
+
+### Improvements
+
+- **No per-zombie paint allocation.** Outlines, boss rings and accessories now reuse the shared scratch paints, and weather thins out on the lower quality levels.
+- **Idle end screen.** Once leftover effects settle, the victory and defeat panels no longer repaint at 60 frames per second behind the overlay.
+- **Docs and CI.** The project tree in both READMEs is repaired (it was double-encoded) with correct counts and the new meta files, and the workflow actions move to v5.
+
 ## v1.3.0
 
 Boss collection, reminder notifications and a faster battle renderer.
