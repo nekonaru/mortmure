@@ -1,3 +1,11 @@
+## v1.2.1
+
+Mode tanpa akhir tetap menantang: kurva gerombolan sekarang naik sedikit lebih keras di akhir.
+
+### Peningkatan
+
+- **Kurva level akhir.** Pertumbuhan HP zombie dinaikkan sedikit agar gear referensi maksimal tidak lagi menyapu area dalam dengan mudah, diverifikasi lewat bot 160 level.
+
 ## v1.2.0
 
 Tampilannya menyusul gamenya: seni zombie buatan sendiri, pemandangan hidup dan efek yang lebih kuat.

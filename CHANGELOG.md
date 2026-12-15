@@ -1,3 +1,11 @@
+## v1.2.1
+
+Endless mode keeps its teeth: the horde curve now scales slightly harder in the late game.
+
+### Improvements
+
+- **Late-game curve.** Zombie HP growth is nudged up so maxed reference gear no longer trivially clears deep areas, verified by a 160 level bot run.
+
 ## v1.2.0
 
 The look catches up with the game: hand-built zombie art, living scenery and stronger effects.
