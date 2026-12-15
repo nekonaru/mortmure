@@ -92,6 +92,7 @@ class BossMove {
 }
 
 const Map<String, BossMove> kBossMoves = {
+  'strafe': BossMove('strafe', 'STRAFE', 'Keep tracking sideways, it strafes to slip your aim.'),
   'charge': BossMove('charge', 'CHARGE', 'Dodge to the side before it slams the wall.'),
   'spit': BossMove('spit', 'ACID SPIT', 'Keep moving: the globs land where you stand.'),
   'summon': BossMove('summon', 'SUMMON', 'Clear the minions fast, the boss heals while they live.'),
@@ -159,3 +160,13 @@ const List<BossDesign> kBosses = [
 ];
 
 BossDesign bossForArea(int area) => kBosses[area % kBosses.length];
+
+/// Level where boss design [index] first appears (its area finale).
+int bossLevelForIndex(int index) => index * 10 + 10;
+
+/// Boss area for a design index (0-based, same scheme as level area).
+int bossAreaForIndex(int index) => index;
+
+/// Move lookup that never returns null for designs shipped in [kBosses].
+BossMove bossMoveById(String id) =>
+    kBossMoves[id] ?? BossMove(id, id.toUpperCase(), 'Watch its pattern and hold the line.');

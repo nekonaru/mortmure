@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'audio/sound.dart';
+import 'meta/notifications.dart';
 import 'meta/profile.dart';
 import 'ui/screens.dart';
 import 'ui/widgets.dart';
@@ -20,6 +21,9 @@ Future<void> main() async {
   final profile = Profile();
   await profile.load();
   await Sound.i.init(profile);
+  await NotificationService.i.init();
+  // Fire and forget: reminders must never delay or block startup.
+  unawaited(NotificationService.i.rescheduleForProfile(profile));
   runApp(MortmureApp(profile: profile));
 }
 
@@ -46,7 +50,13 @@ class _MortmureAppState extends State<MortmureApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) widget.profile.stampSeen();
+    if (state == AppLifecycleState.paused) {
+      widget.profile.stampSeen();
+      unawaited(NotificationService.i.rescheduleForProfile(widget.profile));
+    }
+    if (state == AppLifecycleState.resumed) {
+      unawaited(NotificationService.i.rescheduleForProfile(widget.profile));
+    }
   }
 
   @override

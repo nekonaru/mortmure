@@ -258,6 +258,7 @@ class _MapScreenState extends State<MapScreen> {
               _toolBtn(Icons.casino, 'WHEEL', () => showWheel(context, p)),
               _toolBtn(Icons.card_giftcard, 'DAILY', () => showDaily(context, p)),
               _toolBtn(Icons.person, 'SKINS', () => showSkins(context, p)),
+              _toolBtn(Icons.warning_rounded, 'BOSSES', () => showBossCollection(context, p)),
               _toolBtn(Icons.menu_book, 'LORE', () => showLore(context, p)),
             ],
           ),

@@ -27,6 +27,7 @@ class Profile extends ChangeNotifier {
   bool music = true;
   bool haptics = true;
   bool tutorialDone = false;
+  bool reminders = false;
   int dailyStreak = 0;
   String dailyLastDay = '';
   int wheelFreeAt = 0;
@@ -45,6 +46,12 @@ class Profile extends ChangeNotifier {
   double get wallMaxHp => 100 * math.pow(1.095, wallTrack).toDouble();
   double get turretDps => 5 * math.pow(1.115, turretTrack).toDouble();
   int get wallTier => wallTrack ~/ 10;
+
+  // ---------- boss collection ----------
+  bool bossDiscovered(int index) => bestLevel >= bossLevelForIndex(index);
+  bool bossDefeated(int index) => bestLevel > bossLevelForIndex(index);
+  int get bossesDiscovered => List<int>.generate(kBosses.length, (i) => i).where(bossDiscovered).length;
+  int get bossesDefeated => List<int>.generate(kBosses.length, (i) => i).where(bossDefeated).length;
   Skin get skinData => kSkins[skin.clamp(0, kSkins.length - 1)];
 
   int trackLevel(Track t) => switch (t) {
@@ -268,6 +275,7 @@ class Profile extends ChangeNotifier {
         'music': music,
         'haptics': haptics,
         'tutorialDone': tutorialDone,
+        'reminders': reminders,
         'dailyStreak': dailyStreak,
         'dailyLastDay': dailyLastDay,
         'wheelFreeAt': wheelFreeAt,
@@ -297,6 +305,7 @@ class Profile extends ChangeNotifier {
     music = j['music'] as bool? ?? true;
     haptics = j['haptics'] as bool? ?? true;
     tutorialDone = j['tutorialDone'] as bool? ?? false;
+    reminders = j['reminders'] as bool? ?? false;
     dailyStreak = nonNegative(j['dailyStreak']);
     dailyLastDay = j['dailyLastDay'] as String? ?? '';
     wheelFreeAt = nonNegative(j['wheelFreeAt']);
@@ -344,6 +353,7 @@ class Profile extends ChangeNotifier {
     turretTrack = 0;
     skin = 0;
     ownedSkins = [0];
+    reminders = false;
     dailyStreak = 0;
     dailyLastDay = '';
     wheelFreeAt = 0;

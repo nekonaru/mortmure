@@ -1,0 +1,150 @@
+// Feature tests: boss collection state, reminder planning, frame budget.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mortmure/data/zombies.dart';
+import 'package:mortmure/game/fx.dart';
+import 'package:mortmure/main.dart';
+import 'package:mortmure/meta/profile.dart';
+import 'package:mortmure/meta/reminders.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  test('every boss move id has a name and a tip', () {
+    for (final boss in kBosses) {
+      for (final id in boss.moves) {
+        expect(kBossMoves.containsKey(id), isTrue, reason: '${boss.name} move $id is not registered');
+        final move = bossMoveById(id);
+        expect(move.name, isNotEmpty);
+        expect(move.tip, isNotEmpty);
+      }
+    }
+    expect(bossMoveById('strafe').name, 'STRAFE');
+  });
+
+  test('boss discovery follows best level', () {
+    final p = Profile()..bestLevel = 15;
+    expect(p.bossDiscovered(0), isTrue); // finale LV 10 reached
+    expect(p.bossDefeated(0), isTrue); // and cleared
+    expect(p.bossDiscovered(1), isFalse); // finale LV 20 not reached
+    expect(p.bossesDiscovered, 1);
+    expect(p.bossesDefeated, 1);
+
+    final atFinale = Profile()..bestLevel = 10;
+    expect(atFinale.bossDiscovered(0), isTrue);
+    expect(atFinale.bossDefeated(0), isFalse);
+  });
+
+  test('reminders flag survives a save round trip', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Profile();
+    await p.load();
+    p.reminders = true;
+    p.save();
+    final again = Profile();
+    await again.load();
+    expect(again.reminders, isTrue);
+  });
+
+  test('reminder plan is empty when disabled', () {
+    final now = DateTime(2026, 12, 15, 10);
+    expect(
+      planReminders(enabled: false, dailyAvailable: true, wheelFreeAtMs: 0, lastSeenMs: 0, now: now),
+      isEmpty,
+    );
+  });
+
+  test('reminder plan covers daily, wheel and comeback in the future', () {
+    final now = DateTime(2026, 12, 15, 10);
+    final plans = planReminders(
+      enabled: true,
+      dailyAvailable: true,
+      wheelFreeAtMs: 0,
+      lastSeenMs: now.subtract(const Duration(hours: 1)).millisecondsSinceEpoch,
+      now: now,
+      level: 12,
+    );
+    expect(plans.map((p) => p.id), containsAll([kReminderDailyId, kReminderWheelId, kReminderComebackId]));
+    for (final plan in plans) {
+      expect(plan.when.isAfter(now), isTrue, reason: '${plan.title} must be in the future');
+    }
+    final daily = plans.firstWhere((p) => p.id == kReminderDailyId);
+    expect(daily.when, now.add(const Duration(minutes: 30)));
+  });
+
+  test('claimed daily moves to tomorrow 09:00', () {
+    final now = DateTime(2026, 12, 15, 10);
+    final plans = planReminders(
+      enabled: true,
+      dailyAvailable: false,
+      wheelFreeAtMs: now.millisecondsSinceEpoch,
+      lastSeenMs: now.millisecondsSinceEpoch,
+      now: now,
+    );
+    final daily = plans.firstWhere((p) => p.id == kReminderDailyId);
+    expect(daily.when, DateTime(2026, 12, 16, 9));
+    // Wheel cooldown ends 4 hours after the last free spin.
+    final wheel = plans.firstWhere((p) => p.id == kReminderWheelId);
+    expect(wheel.when, now.add(const Duration(hours: 4)));
+  });
+
+  test('frame budget tracker demotes slow devices and recovers', () {
+    final tracker = FrameBudgetTracker();
+    for (var i = 0; i < 160; i++) {
+      tracker.add(0.030);
+    }
+    expect(tracker.level, FrameBudgetTracker.kMinimum);
+    expect(FrameBudgetTracker.particleScaleForLevel(tracker.level), 0.35);
+    expect(FrameBudgetTracker.trailCountForLevel(tracker.level), 0);
+
+    for (var i = 0; i < 240; i++) {
+      tracker.add(0.008);
+    }
+    expect(tracker.level, FrameBudgetTracker.kFull);
+  });
+
+  test('particle bursts respect quality scale and the hard cap', () {
+    final fx = FxSystem()..quality = 0.35;
+    fx.burst(0, 0, const Color(0xFFFF0000), n: 100);
+    expect(fx.parts.length, lessThanOrEqualTo(36));
+
+    final capped = FxSystem();
+    capped.burst(0, 0, const Color(0xFFFF0000), n: 1000);
+    expect(capped.parts.length, FxSystem.kMaxParticles);
+  });
+
+  testWidgets('boss collection shows discovered and locked bosses', (tester) async {
+    final p = Profile()
+      ..introSeen = true
+      ..bestLevel = 25
+      ..level = 26;
+    await tester.pumpWidget(MortmureApp(profile: p));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('BOSSES'), findsOneWidget);
+    await tester.tap(find.text('BOSSES'));
+    await tester.pumpAndSettle();
+    expect(find.text('BOSS COLLECTION'), findsOneWidget);
+    expect(find.text('THE WARDEN'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText().contains('STRAFE')),
+      findsWidgets,
+    );
+    expect(find.textContaining('LOCKED - LV 400'), findsOneWidget);
+    expect(find.text('THE FEAST'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('settings exposes the reminders switch', (tester) async {
+    final p = Profile()..introSeen = true;
+    await tester.pumpWidget(MortmureApp(profile: p));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.settings));
+    await tester.pumpAndSettle();
+    expect(find.text('REMINDERS'), findsOneWidget);
+    expect(find.textContaining('Daily reward, free wheel spin'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+}

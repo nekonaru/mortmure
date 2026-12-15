@@ -7,6 +7,9 @@ import '../data/levels.dart';
 import '../data/weapons.dart';
 import '../data/world.dart';
 import '../data/zombies.dart';
+import '../game/art.dart';
+import '../game/battle.dart';
+import '../meta/notifications.dart';
 import '../meta/profile.dart';
 import 'widgets.dart';
 
@@ -40,6 +43,10 @@ void showLore(BuildContext context, Profile p) {
   _show(context, (_) => _LoreSheet(p: p));
 }
 
+void showBossCollection(BuildContext context, Profile p) {
+  _show(context, (_) => _BossCollectionSheet(p: p));
+}
+
 void _show(BuildContext context, Widget Function(BuildContext) builder) {
   showModalBottomSheet<void>(
     context: context,
@@ -66,7 +73,9 @@ class _SheetBase extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: Column(
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
@@ -81,6 +90,7 @@ class _SheetBase extends StatelessWidget {
             ),
             Flexible(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(14, 0, 14, 14), child: child)),
           ],
+          ),
         ),
       ),
     );
@@ -531,6 +541,185 @@ class _SkinsSheet extends StatelessWidget {
   }
 }
 
+// ---------- boss collection ----------
+class _BossCollectionSheet extends StatelessWidget {
+  const _BossCollectionSheet({required this.p});
+  final Profile p;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: p,
+      builder: (context, _) => _SheetBase(
+        title: 'BOSS COLLECTION',
+        color: kRed,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CurrencyChip(icon: Icons.warning_rounded, value: p.bossesDiscovered, color: kRed),
+                const SizedBox(width: 6),
+                Text('discovered of ${kBosses.length}', style: const TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.w800)),
+                const SizedBox(width: 10),
+                CurrencyChip(icon: Icons.check_circle, value: p.bossesDefeated, color: kGreen),
+                const SizedBox(width: 6),
+                Text('defeated', style: const TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.w800)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'A boss is revealed when you reach its finale level. Beat it to mark it defeated and study every move below.',
+              style: TextStyle(color: Colors.white38, fontSize: 10),
+            ),
+            const SizedBox(height: 12),
+            for (var i = 0; i < kBosses.length; i++) _bossCard(i),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _bossCard(int index) {
+    final design = kBosses[index];
+    final discovered = p.bossDiscovered(index);
+    final defeated = p.bossDefeated(index);
+    final level = bossLevelForIndex(index);
+    final status = defeated
+        ? 'DEFEATED'
+        : discovered
+            ? 'FINALE LV $level'
+            : 'LOCKED - LV $level';
+    final statusColor = defeated ? kGreen : (discovered ? kGold : Colors.white38);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: kPanel2.withValues(alpha: discovered ? 1 : 0.55),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: defeated ? kGreen.withValues(alpha: 0.55) : (discovered ? kRed.withValues(alpha: 0.55) : Colors.white10)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Stack(
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: discovered ? design.cloth.withValues(alpha: 0.35) : const Color(0xFF101018),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: discovered ? design.skin.withValues(alpha: 0.6) : Colors.white12),
+                ),
+                child: CustomPaint(
+                  painter: _BossPortraitPainter(index, design, discovered: discovered),
+                ),
+              ),
+              if (!discovered)
+                const Positioned(
+                  right: 4,
+                  bottom: 4,
+                  child: Icon(Icons.lock, color: Colors.white54, size: 16),
+                ),
+            ],
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  discovered ? design.name : '???',
+                  style: TextStyle(color: discovered ? Colors.white : Colors.white38, fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 0.4),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$status  -  ${themeForArea(index).name}  -  AREA ${index + 1}',
+                  style: TextStyle(color: statusColor, fontWeight: FontWeight.w800, fontSize: 9, letterSpacing: 0.5),
+                ),
+                const SizedBox(height: 4),
+                if (!discovered)
+                  Text(
+                    'Clear level $level to reveal this boss.',
+                    style: const TextStyle(color: Colors.white38, fontSize: 10),
+                  )
+                else ...[
+                  for (final moveId in design.moves) ...[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          margin: const EdgeInsets.only(top: 4),
+                          width: 6,
+                          height: 6,
+                          decoration: const BoxDecoration(color: kRed, shape: BoxShape.circle),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: RichText(
+                            text: TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: '${bossMoveById(moveId).name}  ',
+                                  style: const TextStyle(color: kGold, fontWeight: FontWeight.w900, fontSize: 10),
+                                ),
+                                TextSpan(
+                                  text: bossMoveById(moveId).tip,
+                                  style: const TextStyle(color: Colors.white54, fontSize: 10),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                  ],
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BossPortraitPainter extends CustomPainter {
+  _BossPortraitPainter(this.index, this.design, {required this.discovered});
+  final int index;
+  final BossDesign design;
+  final bool discovered;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final zombie = Zombie(
+      typeIndex: -1,
+      x: size.width / 2,
+      y: size.height - 6,
+      hp: 1,
+      maxHp: 1,
+      speed: 0,
+      dps: 0,
+      coin: 0,
+      r: 17,
+      isBoss: true,
+      bossStyle: index,
+      bossName: design.name,
+      moves: design.moves,
+      skin: discovered ? design.skin : const Color(0xFF3A3A4A),
+      cloth: discovered ? design.cloth : const Color(0xFF22222E),
+      acc: discovered ? design.acc : 'none',
+    );
+    drawZombie(canvas, zombie, 0.85, 0);
+  }
+
+  @override
+  bool shouldRepaint(covariant _BossPortraitPainter old) =>
+      old.index != index || old.discovered != discovered;
+}
+
 // ---------- lore ----------
 class _LoreSheet extends StatelessWidget {
   const _LoreSheet({required this.p});
@@ -612,7 +801,7 @@ class _LoreSheet extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(left: 17, top: 1),
                       child: Text(
-                        kBosses[i].moves.map((m) => kBossMoves[m]!.name).join(' / '),
+                        kBosses[i].moves.map((m) => bossMoveById(m).name).join(' / '),
                         style: const TextStyle(color: Colors.white38, fontSize: 9),
                       ),
                     ),
@@ -663,6 +852,34 @@ class _SettingsSheet extends StatelessWidget {
                 p.update(() => p.haptics = v);
               },
               title: const Text('HAPTICS', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+              activeThumbColor: kGreen,
+              contentPadding: EdgeInsets.zero,
+            ),
+            SwitchListTile(
+              value: p.reminders,
+              onChanged: (v) async {
+                p.update(() => p.reminders = v);
+                if (v) {
+                  final granted = await NotificationService.i.requestPermission();
+                  if (!granted) {
+                    p.update(() => p.reminders = false);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Notification permission denied')),
+                      );
+                    }
+                    return;
+                  }
+                  await NotificationService.i.rescheduleForProfile(p);
+                } else {
+                  await NotificationService.i.cancelAll();
+                }
+              },
+              title: const Text('REMINDERS', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+              subtitle: const Text(
+                'Daily reward, free wheel spin and comeback nudges. Off by default.',
+                style: TextStyle(color: Colors.white38, fontSize: 10),
+              ),
               activeThumbColor: kGreen,
               contentPadding: EdgeInsets.zero,
             ),
