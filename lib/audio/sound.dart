@@ -104,6 +104,8 @@ class Sound {
         return _chime(const [880, 1174], 0.1);
       case 'boss':
         return _tone(80, 0.4, endFreq: 50, wave: _Wave.square, vol: 0.5);
+      case 'wallhit':
+        return _tone(110, 0.12, endFreq: 55, wave: _Wave.noise, vol: 0.5);
       default:
         return _tone(440, 0.05, endFreq: 440, wave: _Wave.sine, vol: 0.2);
     }

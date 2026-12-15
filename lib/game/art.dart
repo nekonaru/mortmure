@@ -512,11 +512,17 @@ void drawSoldier(Canvas c, double x, double y, Profile profile, double t, {bool 
   if (skin.aura) {
     c.drawCircle(Offset(0, -20), 26, Paint()..color = skin.trim.withValues(alpha: 0.25));
   }
-  // legs
+  // legs and boots
   c.drawRect(const Rect.fromLTWH(-8, -12, 6, 14), trimPaint);
   c.drawRect(const Rect.fromLTWH(2, -12, 6, 14), trimPaint);
+  c.drawRect(const Rect.fromLTWH(-9, -2, 8, 4), Paint()..color = const Color(0xFF1A1A24));
+  c.drawRect(const Rect.fromLTWH(1, -2, 8, 4), Paint()..color = const Color(0xFF1A1A24));
+  // backpack behind the torso
+  c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-8, -30, 16, 13), const Radius.circular(3)), Paint()..color = trimPaint.color.withValues(alpha: 0.85));
   // torso
   c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-10, -34, 20, 24), const Radius.circular(4)), bodyPaint);
+  // belt
+  c.drawRect(const Rect.fromLTWH(-10, -16, 20, 3), Paint()..color = const Color(0xFF1A1A24));
   // arms holding the gun
   c.drawRect(const Rect.fromLTWH(-13, -30, 6, 12), bodyPaint);
   c.drawRect(const Rect.fromLTWH(7, -30, 6, 12), bodyPaint);
