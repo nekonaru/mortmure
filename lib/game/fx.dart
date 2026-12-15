@@ -265,6 +265,13 @@ class FrameBudgetTracker {
         _ => 1.0,
       };
 
+  /// Weather particles to draw for [level] (fewer on slow devices).
+  static int weatherCountForLevel(int level) => switch (level) {
+        kReduced => 30,
+        kMinimum => 16,
+        _ => 46,
+      };
+
   /// Shot trail circles to draw for [level] (0 means no trails).
   static int trailCountForLevel(int level) => switch (level) {
         kReduced => 1,

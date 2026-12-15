@@ -95,6 +95,9 @@ void main() {
     expect(tracker.level, FrameBudgetTracker.kMinimum);
     expect(FrameBudgetTracker.particleScaleForLevel(tracker.level), 0.35);
     expect(FrameBudgetTracker.trailCountForLevel(tracker.level), 0);
+    expect(FrameBudgetTracker.weatherCountForLevel(FrameBudgetTracker.kFull), 46);
+    expect(FrameBudgetTracker.weatherCountForLevel(FrameBudgetTracker.kReduced), 30);
+    expect(FrameBudgetTracker.weatherCountForLevel(FrameBudgetTracker.kMinimum), 16);
 
     for (var i = 0; i < 240; i++) {
       tracker.add(0.008);

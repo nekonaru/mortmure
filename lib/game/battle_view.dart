@@ -32,6 +32,7 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
   Duration _last = Duration.zero;
   bool paused = false;
   bool settled = false;
+  bool _endShown = false;
   int revives = 0;
   double s = 1;
   double time = 0;
@@ -85,6 +86,19 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
         }
       }
     }
+    // After the battle ends, repaint only while leftover effects settle.
+    // Once the effect system is calm the end panel is static, so stop
+    // repainting entirely instead of burning frames behind it.
+    if (_battle != null && battle.state != 'play') {
+      if (!_endShown) {
+        _endShown = true;
+        if (mounted) setState(() {});
+        return;
+      }
+      if (!battle.fx.calm && mounted) setState(() {});
+      return;
+    }
+    _endShown = false;
     if (mounted) setState(() {});
   }
 
@@ -99,6 +113,7 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
     revives++;
     battle.revive();
     settled = false;
+    _endShown = false;
     setState(() {});
   }
 
@@ -276,6 +291,7 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
             _battle = Battle(spec: levelSpec(widget.level), profile: widget.profile, height: battle.height)
               ..onSound = (n) { Sound.i.play(n); if (n == 'boss') Sound.i.music('boss'); };
             settled = false;
+            _endShown = false;
             revives = 0;
             time = 0;
             newCard = null;
@@ -418,7 +434,7 @@ class _BattlePainter extends CustomPainter {
 
     // player
     drawSoldier(canvas, b.playerX, kPlayerY, profile, time, dead: b.state == 'lost');
-    drawWeather(canvas, b.weather, time, gameH, b.hz, 100);
+    drawWeather(canvas, b.weather, time, gameH, b.hz, 100, count: FrameBudgetTracker.weatherCountForLevel(qualityLevel));
 
     // shots
     for (final s in b.shots) {
