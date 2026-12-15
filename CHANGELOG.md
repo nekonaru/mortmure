@@ -1,3 +1,12 @@
+## v1.2.4
+
+Small touches that make the fight feel physical.
+
+### Improvements
+
+- **Wall hit sound.** Every strike on the wall thuds, throttled so a crowd never turns it into noise.
+- **Richer soldier.** Boots, a belt and a backpack behind the torso.
+
 ## v1.2.3
 
 Bosses now look and sound like bosses.

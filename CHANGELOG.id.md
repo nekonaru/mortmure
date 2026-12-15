@@ -1,3 +1,12 @@
+## v1.2.4
+
+Sentuhan kecil yang membuat pertarungan terasa fisik.
+
+### Peningkatan
+
+- **Suara tembok dipukul.** Setiap pukulan ke tembok berbunyi, dibatasi agar kerumunan tidak jadi bising.
+- **Prajurit lebih detail.** Sepatu bot, sabuk dan ransel di belakang badan.
+
 ## v1.2.3
 
 Boss sekarang tampil dan terdengar seperti boss.
