@@ -1,6 +1,7 @@
 // Feature tests: boss collection state, reminder planning, frame budget.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mortmure/audio/sound.dart';
 import 'package:mortmure/data/zombies.dart';
 import 'package:mortmure/game/fx.dart';
 import 'package:mortmure/main.dart';
@@ -149,5 +150,24 @@ void main() {
     expect(find.textContaining('Daily reward, free wheel spin'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  test('sound remembers the desired track and reacts to the MUSIC toggle', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Profile();
+    await p.load();
+    await Sound.i.init(p);
+    await Sound.i.music('menu_3');
+    expect(Sound.i.currentMusicTrack, 'menu_3');
+    await Sound.i.music('battle_2');
+    expect(Sound.i.currentMusicTrack, 'battle_2');
+    // Toggling MUSIC off stops playback but keeps the desired track, and
+    // turning it back on resumes that same track instead of silence.
+    p.update(() => p.music = false);
+    expect(Sound.i.currentMusicTrack, 'battle_2');
+    p.update(() => p.music = true);
+    expect(Sound.i.currentMusicTrack, 'battle_2');
+    await Sound.i.music('menu_1');
+    expect(Sound.i.currentMusicTrack, 'menu_1');
   });
 }

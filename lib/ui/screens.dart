@@ -28,8 +28,14 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void initState() {
     super.initState();
-    Sound.i.music('menu_${levelSpec(p.level).area % 8}');
+    _syncMusic();
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkOffline());
+  }
+
+  // Menu music follows the current area theme. Called on entry and again
+  // when returning from battle, where battle or boss music took over.
+  void _syncMusic() {
+    Sound.i.music('menu_${levelSpec(p.level).area % 8}');
   }
 
   void _checkOffline() {
@@ -74,7 +80,11 @@ class _MapScreenState extends State<MapScreen> {
     p.save();
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => BattleScreen(profile: p, level: p.level, onExit: () => Navigator.of(context).pop()),
-    ));
+    )).then((_) {
+      // Battle music must hand back to the menu track for the (possibly
+      // new) area when the player returns to the map.
+      if (mounted) _syncMusic();
+    });
   }
 
   @override

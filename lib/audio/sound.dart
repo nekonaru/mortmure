@@ -1,5 +1,6 @@
 // Synthesized sound effects and music. No audio assets: short WAV buffers are
 // generated at runtime and played through audioplayers.
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -19,11 +20,18 @@ class Sound {
   Profile? _profile;
   int _next = 0;
   bool _ready = false;
+  bool _musicOn = true;
+
+  /// The track most recently requested via [music], even when no player
+  /// is available. Exposed for tests.
+  String? get currentMusicTrack => _musicTrack;
 
   Future<void> init(Profile profile) async {
     _profile = profile;
     if (_ready) return;
     _ready = true;
+    _musicOn = profile.music;
+    profile.addListener(_onProfileChanged);
     try {
       for (var i = 0; i < 4; i++) {
         final p = AudioPlayer();
@@ -53,11 +61,29 @@ class Sound {
     }
   }
 
+  // React to the MUSIC setting: stop when it turns off, resume the
+  // remembered track when it turns back on.
+  void _onProfileChanged() {
+    final p = _profile;
+    if (p == null || p.music == _musicOn) return;
+    _musicOn = p.music;
+    if (!p.music) {
+      unawaited(_musicPlayer?.stop().catchError((_) {}) ?? Future<void>.value());
+    } else {
+      final track = _musicTrack;
+      if (track != null) unawaited(music(track));
+    }
+  }
+
   Future<void> music(String track) async {
     final p = _profile;
-    if (p == null || !p.music || _musicPlayer == null) return;
-    if (_musicTrack == track && _musicPlayer!.state == PlayerState.playing) return;
+    if (p == null) return;
+    // Remember the desired track first, so it can resume when the player
+    // becomes available or the MUSIC setting turns back on.
+    final previous = _musicTrack;
     _musicTrack = track;
+    if (!p.music || _musicPlayer == null) return;
+    if (previous == track && _musicPlayer!.state == PlayerState.playing) return;
     final bytes = _cache.putIfAbsent('music_$track', () => _buildMusic(track));
     try {
       await _musicPlayer!.stop();
