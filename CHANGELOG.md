@@ -1,3 +1,12 @@
+## v1.3.3
+
+Menu music returns after battle, and the MUSIC setting now works live.
+
+### Bug fixes
+
+- **Menu music restored.** Returning from a battle now hands playback back to the menu track for the current area, instead of leaving battle music looping on the map.
+- **Live MUSIC toggle.** Turning music off stops playback immediately, and turning it back on resumes the track that was playing.
+
 ## v1.3.2
 
 The battle HUD stops rebuilding its widget tree every frame.

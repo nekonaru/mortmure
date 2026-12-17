@@ -1,3 +1,12 @@
+## v1.3.3
+
+Musik menu kembali setelah battle, dan pengaturan MUSIC kini bekerja langsung.
+
+### Perbaikan bug
+
+- **Musik menu dipulihkan.** Kembali dari battle sekarang mengembalikan pemutaran ke trek menu untuk area saat ini, bukan membiarkan musik battle berputar terus di peta.
+- **Toggle MUSIC langsung.** Mematikan musik menghentikan pemutaran segera, dan menyalakannya kembali melanjutkan trek yang sedang diputar.
+
 ## v1.3.2
 
 HUD battle berhenti membangun ulang pohon widget setiap frame.
