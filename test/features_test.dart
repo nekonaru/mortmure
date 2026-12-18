@@ -157,6 +157,25 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('offline earnings cannot be dismissed unclaimed', (tester) async {
+    final p = Profile()..introSeen = true;
+    p.lastSeen = DateTime.now().subtract(const Duration(hours: 2)).millisecondsSinceEpoch;
+    await tester.pumpWidget(MortmureApp(profile: p));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('WELCOME BACK'), findsOneWidget);
+    // Tapping the barrier must not throw the reward away.
+    await tester.tapAt(const Offset(10, 300));
+    await tester.pumpAndSettle();
+    expect(find.text('WELCOME BACK'), findsOneWidget);
+    final before = p.coins;
+    await tester.tap(find.textContaining('CLAIM'));
+    await tester.pumpAndSettle();
+    expect(find.text('WELCOME BACK'), findsNothing);
+    expect(p.coins, greaterThan(before));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('an unaffordable skin explains why it did not buy', (tester) async {
     // Fresh profile: no coins or gems, so SCOUT (40 gems) cannot be bought.
     final p = Profile()..introSeen = true;

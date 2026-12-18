@@ -76,7 +76,12 @@ class _MapScreenState extends State<MapScreen> {
     if (coins > 0) {
       showDialog<void>(
         context: context,
-        builder: (_) => Dialog(
+        // Dismissing by accident used to lose the whole reward: the only
+        // way out is CLAIM, which grants it.
+        barrierDismissible: false,
+        builder: (_) => PopScope(
+          canPop: false,
+          child: Dialog(
           backgroundColor: kPanel,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           child: Padding(
@@ -101,6 +106,7 @@ class _MapScreenState extends State<MapScreen> {
               ],
             ),
           ),
+        ),
         ),
       );
     }
