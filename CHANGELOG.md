@@ -1,3 +1,11 @@
+## v1.3.12
+
+Screen readers can finally name the icon-only controls.
+
+### Improvements
+
+- **Semantic labels.** The settings button, every tool button (store, wheel, daily, skins, bosses, lore) and the battle pause button expose proper labels, with a semantics test.
+
 ## v1.3.11
 
 The kill combo is now visible while it boosts your coins.

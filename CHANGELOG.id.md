@@ -1,3 +1,11 @@
+## v1.3.12
+
+Screen reader akhirnya bisa menyebut kontrol yang hanya berikon.
+
+### Peningkatan
+
+- **Label semantik.** Tombol settings, semua tombol tool (store, roda, harian, skin, boss, lore) dan tombol pause battle kini punya label yang jelas, dengan test semantik.
+
 ## v1.3.11
 
 Combo kill kini terlihat selama menambah koinmu.
