@@ -1,3 +1,11 @@
+## v1.3.4
+
+Tapping a reminder takes you where it points.
+
+### Improvements
+
+- **Reminder deep links.** A tapped daily or wheel reminder opens that screen directly, from a cold start or while the game is running. Comeback reminders just bring you back to the map.
+
 ## v1.3.3
 
 Menu music returns after battle, and the MUSIC setting now works live.

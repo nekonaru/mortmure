@@ -1,3 +1,11 @@
+## v1.3.4
+
+Mengetuk pengingat membawamu ke layar yang dimaksud.
+
+### Peningkatan
+
+- **Deep link pengingat.** Ketukan pada pengingat harian atau roda langsung membuka layar itu, baik dari app yang belum berjalan maupun saat game sedang berjalan. Pengingat comeback cukup membawamu kembali ke peta.
+
 ## v1.3.3
 
 Musik menu kembali setelah battle, dan pengaturan MUSIC kini bekerja langsung.
