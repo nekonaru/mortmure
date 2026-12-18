@@ -1,3 +1,11 @@
+## v1.3.5
+
+Menutup roda saat masih berputar tidak lagi crash.
+
+### Perbaikan bug
+
+- **Spin roda setelah ditutup.** Menutup roda keberuntungan saat masih berputar memanggil setState pada sheet yang sudah dibuang. Animasi sekarang berhenti diam-diam, dengan regression test.
+
 ## v1.3.4
 
 Mengetuk pengingat membawamu ke layar yang dimaksud.

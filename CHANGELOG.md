@@ -1,3 +1,11 @@
+## v1.3.5
+
+Closing the wheel mid-spin no longer crashes.
+
+### Bug fixes
+
+- **Wheel spin after close.** Closing the lucky wheel while it was spinning called setState on a disposed sheet. The animation now stops quietly, with a regression test.
+
 ## v1.3.4
 
 Tapping a reminder takes you where it points.
