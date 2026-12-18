@@ -8,6 +8,7 @@ import '../data/levels.dart';
 import '../data/weapons.dart';
 import '../data/world.dart';
 import '../game/battle_view.dart';
+import '../meta/notifications.dart';
 import '../meta/profile.dart';
 import 'sheets.dart';
 import 'widgets.dart';
@@ -29,7 +30,37 @@ class _MapScreenState extends State<MapScreen> {
   void initState() {
     super.initState();
     _syncMusic();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkOffline());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      NotificationService.i.onRoute = _handleReminderRoute;
+      final route = NotificationService.i.pendingRoute;
+      NotificationService.i.pendingRoute = null;
+      if (route == 'daily' || route == 'wheel') {
+        _handleReminderRoute(route!);
+      } else {
+        _checkOffline();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    if (NotificationService.i.onRoute == _handleReminderRoute) {
+      NotificationService.i.onRoute = null;
+    }
+    super.dispose();
+  }
+
+  // A tapped reminder opens the screen it talks about.
+  void _handleReminderRoute(String route) {
+    if (!mounted) return;
+    switch (route) {
+      case 'daily':
+        showDaily(context, p);
+      case 'wheel':
+        showWheel(context, p);
+      default:
+        break;
+    }
   }
 
   // Menu music follows the current area theme. Called on entry and again

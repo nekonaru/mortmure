@@ -16,6 +16,20 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
 
+  /// Route from the last tapped notification ('daily', 'wheel' or 'open').
+  /// Consumed by the app once it can navigate.
+  String? pendingRoute;
+
+  /// Called after [pendingRoute] is set, so the app can act immediately
+  /// when it is already running.
+  void Function(String route)? onRoute;
+
+  void _handlePayload(String? payload) {
+    if (payload == null) return;
+    pendingRoute = reminderRouteForPayload(payload);
+    onRoute?.call(pendingRoute!);
+  }
+
   Future<void> init() async {
     if (_initialized) return;
     try {
@@ -35,8 +49,13 @@ class NotificationService {
       );
       await _plugin.initialize(
         settings: settings,
-        onDidReceiveNotificationResponse: (_) {},
+        onDidReceiveNotificationResponse: (response) => _handlePayload(response.payload),
       );
+      // Cold start from a tapped notification: remember where to go.
+      final launch = await _plugin.getNotificationAppLaunchDetails();
+      if (launch?.didNotificationLaunchApp ?? false) {
+        _handlePayload(launch!.notificationResponse?.payload);
+      }
       _initialized = true;
     } catch (_) {
       // Headless tests and unsupported platforms land here. Scheduling
@@ -108,7 +127,7 @@ class NotificationService {
           scheduledDate: tz.TZDateTime.from(plan.when, tz.UTC),
           notificationDetails: details,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          payload: 'reminder',
+          payload: plan.payload,
         );
       }
     } catch (_) {

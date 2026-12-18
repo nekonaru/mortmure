@@ -70,6 +70,11 @@ void main() {
     }
     final daily = plans.firstWhere((p) => p.id == kReminderDailyId);
     expect(daily.when, now.add(const Duration(minutes: 30)));
+    // Each reminder carries a deep link and tapping it maps to a screen.
+    expect(daily.payload, 'daily');
+    expect(reminderRouteForPayload(plans.firstWhere((p) => p.id == kReminderWheelId).payload), 'wheel');
+    expect(reminderRouteForPayload(plans.firstWhere((p) => p.id == kReminderComebackId).payload), 'open');
+    expect(reminderRouteForPayload(null), 'open');
   });
 
   test('claimed daily moves to tomorrow 09:00', () {

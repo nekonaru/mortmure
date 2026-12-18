@@ -15,12 +15,22 @@ class ReminderPlan {
     required this.title,
     required this.body,
     required this.when,
+    required this.payload,
   });
   final int id;
   final String title;
   final String body;
   final DateTime when;
+  // Deep-link payload handed back when the notification is tapped.
+  final String payload;
 }
+
+/// Maps a tapped notification payload to an in-app route name.
+String reminderRouteForPayload(String? payload) => switch (payload) {
+      'daily' => 'daily',
+      'wheel' => 'wheel',
+      _ => 'open',
+    };
 
 /// Plans the next reminders from [now]. Returns an empty list when disabled.
 /// Every returned time is in the future relative to [now].
@@ -45,6 +55,7 @@ List<ReminderPlan> planReminders({
     title: 'Daily reward ready',
     body: 'Claim your daily coins and gems, then hold the wall.',
     when: dailyWhen,
+    payload: 'daily',
   ));
 
   // Free wheel spin: when the cooldown ends, or shortly if it already did.
@@ -62,6 +73,7 @@ List<ReminderPlan> planReminders({
     title: 'Free wheel spin',
     body: 'Your free spin is ready. Coins, gems and a VIP day are on the wheel.',
     when: wheelWhen,
+    payload: 'wheel',
   ));
 
   // Comeback: 4 hours after the last visit, at least 1 hour from now
@@ -77,6 +89,7 @@ List<ReminderPlan> planReminders({
     title: 'The horde is waiting',
     body: 'Level $level needs you. Come back and feed the wall.',
     when: comebackWhen,
+    payload: 'open',
   ));
 
   plans.sort((a, b) => a.when.compareTo(b.when));
