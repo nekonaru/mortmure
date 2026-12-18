@@ -16,6 +16,9 @@ import 'art.dart';
 import 'battle.dart';
 import 'fx.dart';
 
+/// HUD label for the live kill combo, or null when there is nothing to show.
+String? comboLabel(int combo) => combo >= 2 ? 'x$combo COMBO' : null;
+
 class BattleScreen extends StatefulWidget {
   const BattleScreen({super.key, required this.profile, required this.level, required this.onExit});
   final Profile profile;
@@ -191,6 +194,11 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
                   _pill('LV ${widget.level}', const Color(0xFF3A86FF)),
                   const SizedBox(width: 6),
                   if (p.bossSpawned) _pill('BOSS', const Color(0xFFFF4D6D)),
+                  // The combo boosts coins, so show it while it lives.
+                  if (comboLabel(p.combo) case final label?) ...[
+                    const SizedBox(width: 6),
+                    _pill(label, const Color(0xFFFF9F1C)),
+                  ],
                   const Spacer(),
                   _pill('${p.coinsEarned}', const Color(0xFFB08900), icon: Icons.monetization_on),
                   const SizedBox(width: 6),

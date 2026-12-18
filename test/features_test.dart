@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mortmure/audio/sound.dart';
 import 'package:mortmure/data/zombies.dart';
+import 'package:mortmure/game/battle_view.dart';
 import 'package:mortmure/game/fx.dart';
 import 'package:mortmure/main.dart';
 import 'package:mortmure/meta/profile.dart';
@@ -155,6 +156,13 @@ void main() {
     expect(find.textContaining('Daily reward, free wheel spin'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  test('combo label only shows from a x2 combo up', () {
+    expect(comboLabel(0), isNull);
+    expect(comboLabel(1), isNull);
+    expect(comboLabel(2), 'x2 COMBO');
+    expect(comboLabel(37), 'x37 COMBO');
   });
 
   testWidgets('pausing a battle stops the frame loop', (tester) async {
