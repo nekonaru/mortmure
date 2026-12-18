@@ -237,6 +237,9 @@ class _WheelSheetState extends State<_WheelSheet> {
     var t = 0.0;
     const dur = 1.6;
     void step() {
+      // The sheet can be closed mid-spin; the delayed steps must then stop
+      // instead of calling setState on a disposed widget.
+      if (!mounted) return;
       t += 1 / 60;
       final f = (t / dur).clamp(0.0, 1.0);
       final e = 1 - math.pow(1 - f, 3).toDouble();
@@ -906,7 +909,7 @@ class _SettingsSheet extends StatelessWidget {
             const SizedBox(height: 10),
             GestureDetector(
               onLongPress: () => _adminPanel(context),
-              child: const Text('MORTMURE v1.3.4', style: TextStyle(color: Colors.white38, fontSize: 10)),
+              child: const Text('MORTMURE v1.3.5', style: TextStyle(color: Colors.white38, fontSize: 10)),
             ),
             const SizedBox(height: 2),
             const Text('Hold the line. Feed the wall.', style: TextStyle(color: Colors.white24, fontSize: 9)),

@@ -157,6 +157,26 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('closing the wheel mid-spin does not throw', (tester) async {
+    final p = Profile()
+      ..introSeen = true
+      ..gems = 100;
+    await tester.pumpWidget(MortmureApp(profile: p));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('WHEEL'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('FREE SPIN'));
+    await tester.pump(const Duration(milliseconds: 100));
+    // Close the sheet while the spin animation is still running.
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    // Let every pending animation step fire after dispose.
+    await tester.pump(const Duration(seconds: 3));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   test('sound remembers the desired track and reacts to the MUSIC toggle', () async {
     SharedPreferences.setMockInitialValues({});
     final p = Profile();
