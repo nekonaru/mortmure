@@ -176,6 +176,23 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('an unaffordable coin pack explains why it did not buy', (tester) async {
+    // Fresh profile: no gems, so the cheapest pack (2 gems) cannot be bought.
+    final p = Profile()..introSeen = true;
+    await tester.pumpWidget(MortmureApp(profile: p));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('STORE'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('POUCH'));
+    await tester.pump();
+    expect(find.text('Not enough gems'), findsOneWidget);
+    expect(p.gems, 0);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('an unaffordable skin explains why it did not buy', (tester) async {
     // Fresh profile: no coins or gems, so SCOUT (40 gems) cannot be bought.
     final p = Profile()..introSeen = true;
