@@ -210,6 +210,20 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('icon-only controls expose screen reader labels', (tester) async {
+    final handle = tester.ensureSemantics();
+    final p = Profile()..introSeen = true;
+    await tester.pumpWidget(MortmureApp(profile: p));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Settings'), findsOneWidget);
+    for (final label in ['Store', 'Lucky wheel', 'Daily reward', 'Skins', 'Boss collection', 'Lore']) {
+      expect(find.bySemanticsLabel(label), findsOneWidget, reason: '$label needs a semantic label');
+    }
+    handle.dispose();
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('an unaffordable upgrade explains why it did not buy', (tester) async {
     // Fresh profile: no coins, so the cheapest wall upgrade cannot be bought.
     final p = Profile()..introSeen = true;

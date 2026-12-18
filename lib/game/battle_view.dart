@@ -202,9 +202,13 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
                   const Spacer(),
                   _pill('${p.coinsEarned}', const Color(0xFFB08900), icon: Icons.monetization_on),
                   const SizedBox(width: 6),
-                  GestureDetector(
-                    onTap: _pauseToggle,
-                    child: _pill('II', const Color(0xFF495057)),
+                  Semantics(
+                    button: true,
+                    label: 'Pause',
+                    child: GestureDetector(
+                      onTap: _pauseToggle,
+                      child: _pill('II', const Color(0xFF495057)),
+                    ),
                   ),
                 ],
               ),

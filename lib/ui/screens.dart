@@ -171,20 +171,24 @@ class _MapScreenState extends State<MapScreen> {
           const SizedBox(width: 6),
           CurrencyChip(icon: Icons.diamond, value: p.gems, color: kGem),
           const SizedBox(width: 6),
-          _roundBtn(Icons.settings, () => showSettings(context, p)),
+          _roundBtn(Icons.settings, () => showSettings(context, p), label: 'Settings'),
         ],
       ),
     );
   }
 
-  Widget _roundBtn(IconData icon, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(color: kPanel2, shape: BoxShape.circle, border: Border.all(color: Colors.white24)),
-        child: Icon(icon, color: Colors.white70, size: 18),
+  Widget _roundBtn(IconData icon, VoidCallback onTap, {required String label}) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(color: kPanel2, shape: BoxShape.circle, border: Border.all(color: Colors.white24)),
+          child: Icon(icon, color: Colors.white70, size: 18),
+        ),
       ),
     );
   }
@@ -325,22 +329,39 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Widget _toolBtn(IconData icon, String label, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        children: [
-          Container(
-            width: 44,
-            height: 40,
-            decoration: BoxDecoration(color: kPanel2, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white12)),
-            child: Icon(icon, color: Colors.white70, size: 20),
-          ),
-          const SizedBox(height: 2),
-          Text(label, style: const TextStyle(color: Colors.white54, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
-        ],
+    // One merged semantic node per button: the visible caption is the
+    // screen reader label, and the decorative icon stays silent.
+    return Semantics(
+      button: true,
+      label: _toolLabel(label),
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Column(
+          children: [
+            Container(
+              width: 44,
+              height: 40,
+              decoration: BoxDecoration(color: kPanel2, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white12)),
+              child: Icon(icon, color: Colors.white70, size: 20),
+            ),
+            const SizedBox(height: 2),
+            Text(label, style: const TextStyle(color: Colors.white54, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
+          ],
+        ),
       ),
     );
   }
+
+  static String _toolLabel(String label) => switch (label) {
+        'STORE' => 'Store',
+        'WHEEL' => 'Lucky wheel',
+        'DAILY' => 'Daily reward',
+        'SKINS' => 'Skins',
+        'BOSSES' => 'Boss collection',
+        'LORE' => 'Lore',
+        _ => label,
+      };
 
   Widget _upgrade(Track track, String name, IconData icon, Color color) {
     final level = p.trackLevel(track);
