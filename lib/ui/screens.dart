@@ -350,6 +350,8 @@ class _MapScreenState extends State<MapScreen> {
       onTap: () {
         if (p.buy(track)) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$name UPGRADED'), duration: const Duration(milliseconds: 700)));
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Not enough coins'), duration: Duration(milliseconds: 900)));
         }
       },
       child: Container(
