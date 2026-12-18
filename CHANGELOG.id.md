@@ -1,3 +1,11 @@
+## v1.3.10
+
+Kartu upgrade memberi tahu saat koin kurang.
+
+### Peningkatan
+
+- **Umpan balik upgrade jelas.** Mengetuk upgrade senjata, tembok atau turret yang belum mampu dibeli kini menampilkan "Not enough coins" alih-alih diam saja, dengan widget test. Ini melengkapi umpan balik yang sama untuk skin dan paket di store.
+
 ## v1.3.9
 
 Battle yang di-pause berhenti memakan frame.

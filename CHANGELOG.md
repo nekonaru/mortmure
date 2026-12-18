@@ -1,3 +1,11 @@
+## v1.3.10
+
+Upgrade cards tell you when coins are short.
+
+### Improvements
+
+- **Clear upgrade feedback.** Tapping a weapon, wall or turret upgrade you cannot afford now shows "Not enough coins" instead of doing nothing, with a widget test. This completes the same feedback for skins and store packs.
+
 ## v1.3.9
 
 A paused battle stops costing frames.
