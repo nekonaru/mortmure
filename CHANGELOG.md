@@ -1,3 +1,11 @@
+## v1.3.11
+
+The kill combo is now visible while it boosts your coins.
+
+### Improvements
+
+- **Combo pill.** The battle HUD shows "xN COMBO" from a x2 combo up, so the coin bonus the combo already gave is no longer hidden, with a unit test for the label.
+
 ## v1.3.10
 
 Upgrade cards tell you when coins are short.

@@ -1,3 +1,11 @@
+## v1.3.11
+
+Combo kill kini terlihat selama menambah koinmu.
+
+### Peningkatan
+
+- **Pill combo.** HUD battle menampilkan "xN COMBO" mulai combo x2, jadi bonus koin yang memang sudah diberikan combo tidak lagi tersembunyi, dengan unit test untuk labelnya.
+
 ## v1.3.10
 
 Kartu upgrade memberi tahu saat koin kurang.
