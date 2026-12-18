@@ -1,3 +1,11 @@
+## v1.3.13
+
+Tombol revive tidak lagi menjanjikan revive yang tidak bisa dibayar.
+
+### Peningkatan
+
+- **Tombol revive jujur.** Dengan gem kurang dari 15 kini tertulis NEED 15 GEMS dan tombolnya nonaktif, alih-alih tampak aktif tapi diam, dengan unit test untuk label dan aturan aktifnya.
+
 ## v1.3.12
 
 Screen reader akhirnya bisa menyebut kontrol yang hanya berikon.

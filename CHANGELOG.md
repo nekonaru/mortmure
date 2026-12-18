@@ -1,3 +1,11 @@
+## v1.3.13
+
+The revive button no longer promises a revive you cannot pay for.
+
+### Improvements
+
+- **Honest revive button.** With fewer than 15 gems it now reads NEED 15 GEMS and is disabled, instead of looking active and doing nothing, with unit tests for the label and the enabled rule.
+
 ## v1.3.12
 
 Screen readers can finally name the icon-only controls.
