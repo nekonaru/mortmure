@@ -1,3 +1,11 @@
+## v1.3.9
+
+Battle yang di-pause berhenti memakan frame.
+
+### Peningkatan
+
+- **Ticker dimute saat pause.** Loop battle kini berhenti menjadwalkan frame saat panel pause terbuka, alih-alih menjalankan callback ticker tiap frame lalu membuangnya. Regression test memastikan frame berhenti saat pause dan kembali setelah resume.
+
 ## v1.3.8
 
 Store memberi tahu saat paket koin belum terjangkau.

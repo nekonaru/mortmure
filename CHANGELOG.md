@@ -1,3 +1,11 @@
+## v1.3.9
+
+A paused battle stops costing frames.
+
+### Improvements
+
+- **Muted ticker while paused.** The battle loop now stops scheduling frames when the pause panel opens, instead of running the ticker callback every frame and discarding it. A regression test checks that frames stop on pause and resume after.
+
 ## v1.3.8
 
 The store tells you when a coin pack is out of reach.
