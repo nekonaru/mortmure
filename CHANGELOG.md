@@ -1,3 +1,11 @@
+## v1.3.8
+
+The store tells you when a coin pack is out of reach.
+
+### Improvements
+
+- **Clear pack feedback.** Tapping a coin pack you cannot afford now shows "Not enough gems" instead of doing nothing, with a widget test.
+
 ## v1.3.7
 
 Offline earnings can no longer be lost by a stray tap.

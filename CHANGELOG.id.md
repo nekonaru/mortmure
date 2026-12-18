@@ -1,3 +1,11 @@
+## v1.3.8
+
+Store memberi tahu saat paket koin belum terjangkau.
+
+### Peningkatan
+
+- **Umpan balik paket jelas.** Mengetuk paket koin yang belum mampu dibeli kini menampilkan "Not enough gems" alih-alih diam saja, dengan widget test.
+
 ## v1.3.7
 
 Penghasilan offline tidak bisa lagi hilang karena ketukan nyasar.
