@@ -114,7 +114,12 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
   }
 
   void _pauseToggle() {
-    setState(() => paused = !paused);
+    setState(() {
+      paused = !paused;
+      // A muted ticker stops scheduling frames entirely, so a paused
+      // battle costs nothing instead of running the callback every frame.
+      _ticker.muted = paused;
+    });
   }
 
   void _revive() {

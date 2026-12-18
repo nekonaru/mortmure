@@ -157,6 +157,32 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('pausing a battle stops the frame loop', (tester) async {
+    final p = Profile()..introSeen = true;
+    await tester.pumpWidget(MortmureApp(profile: p));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('PLAY'));
+    await tester.pump();
+    // Let the route transition finish (pumpAndSettle would never settle
+    // while the battle ticker keeps scheduling frames).
+    await tester.pump(const Duration(milliseconds: 400));
+    // While playing, the ticker keeps scheduling frames.
+    expect(tester.binding.hasScheduledFrame, isTrue);
+    await tester.tap(find.text('II'));
+    await tester.pump();
+    expect(find.text('PAUSED'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump();
+    // Paused: the muted ticker schedules nothing, the screen is static.
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await tester.tap(find.text('RESUME'));
+    await tester.pump();
+    expect(tester.binding.hasScheduledFrame, isTrue);
+    // Dispose the battle screen (its ticker would otherwise keep running).
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('offline earnings cannot be dismissed unclaimed', (tester) async {
     final p = Profile()..introSeen = true;
     p.lastSeen = DateTime.now().subtract(const Duration(hours: 2)).millisecondsSinceEpoch;
