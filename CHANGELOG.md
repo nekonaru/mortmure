@@ -1,3 +1,11 @@
+## v1.3.7
+
+Offline earnings can no longer be lost by a stray tap.
+
+### Bug fixes
+
+- **Unclaimable offline reward.** The welcome back dialog could be dismissed by tapping outside (or the back gesture), silently dropping the coins. The only way out is now CLAIM, with a regression test.
+
 ## v1.3.6
 
 The skins screen tells you when a skin is out of reach.

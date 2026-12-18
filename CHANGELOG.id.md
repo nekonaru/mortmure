@@ -1,3 +1,11 @@
+## v1.3.7
+
+Penghasilan offline tidak bisa lagi hilang karena ketukan nyasar.
+
+### Perbaikan bug
+
+- **Hadiah offline tak terklaim.** Dialog selamat datang kembali bisa ditutup dengan mengetuk di luar (atau tombol back), diam-diam membuang koinnya. Satu-satunya jalan keluar sekarang adalah CLAIM, dengan regression test.
+
 ## v1.3.6
 
 Layar skin memberi tahu saat skin belum terjangkau.
