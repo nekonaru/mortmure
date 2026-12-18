@@ -158,6 +158,16 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  test('revive button only offers what the gems can pay for', () {
+    expect(canRevive(0, 0), isTrue); // first revive is free
+    expect(reviveLabel(0, 0), 'REVIVE FREE');
+    expect(canRevive(1, 14), isFalse);
+    expect(reviveLabel(1, 14), 'NEED 15 GEMS');
+    expect(canRevive(1, 15), isTrue);
+    expect(reviveLabel(1, 15), 'REVIVE - 15 GEMS');
+    expect(canRevive(2, 999), isFalse); // no third revive
+  });
+
   test('combo label only shows from a x2 combo up', () {
     expect(comboLabel(0), isNull);
     expect(comboLabel(1), isNull);

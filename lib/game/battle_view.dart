@@ -19,6 +19,15 @@ import 'fx.dart';
 /// HUD label for the live kill combo, or null when there is nothing to show.
 String? comboLabel(int combo) => combo >= 2 ? 'x$combo COMBO' : null;
 
+/// Whether the revive button can actually do something.
+bool canRevive(int revives, int gems) =>
+    revives < 2 && (revives == 0 || gems >= 15);
+
+/// Revive button label: never promise a revive the gems cannot pay for.
+String reviveLabel(int revives, int gems) => revives == 0
+    ? 'REVIVE FREE'
+    : (gems >= 15 ? 'REVIVE - 15 GEMS' : 'NEED 15 GEMS');
+
 class BattleScreen extends StatefulWidget {
   const BattleScreen({super.key, required this.profile, required this.level, required this.onExit});
   final Profile profile;
@@ -315,9 +324,10 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
       buttons: [
         if (revives < 2)
           _button(
-            revives == 0 ? 'REVIVE FREE' : 'REVIVE - 15 GEMS',
+            reviveLabel(revives, widget.profile.gems),
             const Color(0xFF06D6A0),
             _revive,
+            enabled: canRevive(revives, widget.profile.gems),
           ),
         const SizedBox(height: 8),
         _button('RETRY', const Color(0xFF3A86FF), () {
@@ -389,14 +399,21 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
     );
   }
 
-  Widget _button(String label, Color color, VoidCallback onTap) {
+  Widget _button(String label, Color color, VoidCallback onTap, {bool enabled = true}) {
     return SizedBox(
       width: double.infinity,
       height: 44,
       child: FilledButton(
-        onPressed: onTap,
-        style: FilledButton.styleFrom(backgroundColor: color, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1, color: Colors.white)),
+        onPressed: enabled ? onTap : null,
+        style: FilledButton.styleFrom(
+          backgroundColor: color,
+          disabledBackgroundColor: const Color(0xFF3A3A4A),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1, color: enabled ? Colors.white : Colors.white54),
+        ),
       ),
     );
   }
