@@ -498,7 +498,15 @@ class _SkinsSheet extends StatelessWidget {
           children: [
             for (var i = 0; i < kSkins.length; i++)
               GestureDetector(
-                onTap: () => p.buySkin(i),
+                onTap: () {
+                  // A failed purchase used to be a silent no-op; say why.
+                  if (!p.buySkin(i) && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content: Text('Not enough coins or gems'),
+                      duration: Duration(milliseconds: 900),
+                    ));
+                  }
+                },
                 child: Container(
                   width: 96,
                   padding: const EdgeInsets.all(8),
@@ -909,7 +917,7 @@ class _SettingsSheet extends StatelessWidget {
             const SizedBox(height: 10),
             GestureDetector(
               onLongPress: () => _adminPanel(context),
-              child: const Text('MORTMURE v1.3.5', style: TextStyle(color: Colors.white38, fontSize: 10)),
+              child: const Text('MORTMURE v1.3.6', style: TextStyle(color: Colors.white38, fontSize: 10)),
             ),
             const SizedBox(height: 2),
             const Text('Hold the line. Feed the wall.', style: TextStyle(color: Colors.white24, fontSize: 9)),
