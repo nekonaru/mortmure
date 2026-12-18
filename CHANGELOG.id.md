@@ -1,3 +1,11 @@
+## v1.3.6
+
+Layar skin memberi tahu saat skin belum terjangkau.
+
+### Peningkatan
+
+- **Umpan balik pembelian jelas.** Mengetuk skin yang belum mampu dibeli kini menampilkan "Not enough coins or gems" alih-alih diam saja, dengan widget test.
+
 ## v1.3.5
 
 Menutup roda saat masih berputar tidak lagi crash.

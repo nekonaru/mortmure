@@ -1,3 +1,11 @@
+## v1.3.6
+
+The skins screen tells you when a skin is out of reach.
+
+### Improvements
+
+- **Clear purchase feedback.** Tapping a skin you cannot afford now shows "Not enough coins or gems" instead of doing nothing, with a widget test.
+
 ## v1.3.5
 
 Closing the wheel mid-spin no longer crashes.
