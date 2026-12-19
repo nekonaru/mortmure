@@ -52,7 +52,7 @@
 |-------|-----------|
 | **Pertahankan tembok** | Zombie berbaris dari horizon; apa pun yang mencapai tembok menggerusnya, dan tembok yang runtuh mengakhiri run |
 | **Geser untuk membidik** | Geser di mana saja untuk memindahkan prajuritmu; senjata menembak otomatis dengan spread-nya sendiri, jadi membidik berarti memposisikan diri |
-| **Turret** | Dua turret samping menembak sendiri, di-upgrade lewat jalurnya sendiri |
+| **Turret** | Dua turret samping menembak sendiri dengan membidik zombie terdekat, di-upgrade lewat jalurnya sendiri |
 | **Panel kaca** | Tembak panel kaca untuk memecahkannya dan mendapat heal tembok, sekantong koin, nuke, buff koin atau freeze |
 | **Horde director** | Percobaan pertama yang terlalu mudah memanggil horde bonus zombie yang lebih kuat dan bernilai koin ganda |
 | **Combo dan critical hit** | Kill beruntun menaikkan multiplier combo dengan pengumuman milestone, dan 1 dari 8 tembakan adalah crit dengan damage ganda |

@@ -1,3 +1,20 @@
+## v1.4.0
+
+Pass audit penuh: ekonomi adil, satu tata letak untuk semua layar, turret membidik dan frame lebih ringan.
+
+### Fitur baru
+
+- **Critical hit.** 1 dari 8 tembakan kini crit dengan damage ganda plus ledakan partikel dan tulisan CRIT!, sesuai yang selama ini dijanjikan README.
+
+### Peningkatan
+
+- **Satu tata letak battle di semua HP.** Tembok, prajurit dan horizon dijangkarkan ke tepi bawah, jadi jalur zombie selalu 310 unit dan tidak memendek di layar tinggi (di 20:9 dulu hanya 46% panjang 16:9). Perubahan ukuran jendela saat run ikut menyinkronkan geometri.
+- **Turret benar-benar membidik.** Tembakan turret mengarah ke target terdekat, bukan lurus ke atas, jadi track upgrade turret terasa.
+- **Ekonomi lebih bersih.** Koin dibayar sekali per run walau sudah revive, dan kalah setelah revive tidak dihitung sebagai retry kedua. Hanya spin gratis yang mereset cooldown roda. Iklan hadiah placeholder dan panel admin kini hanya ada di build debug.
+- **Kurva kesulitan di-taper.** HP zombie dan damage tembok tetap tajam di awal tapi beralih ke 1.075 dan 1.07 per level setelah level 25, jadi late game tetap bisa dimenangkan. Kecepatan rage boss dibatasi 2x dan minion hasil summon hanya memberi seperempat koin.
+- **Frame ringan.** Tidak ada lagi salinan list per tembakan, layer zombie phase dibatasi ke kotak zombie bukan layar penuh, sintesis musik jalan di isolate, dan kualitas adaptif kini bisa pulih di layar 60 Hz.
+- **Battle lebih kokoh.** Frame panjang dipecah jadi sub-step agar tembakan cepat tidak menembus zombie kecil, sentuhan langsung mengarah saat jari turun, dan tombol back membuka panel pause alih-alih membuang run.
+
 ## v1.3.13
 
 Tombol revive tidak lagi menjanjikan revive yang tidak bisa dibayar.

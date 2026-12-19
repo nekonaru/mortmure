@@ -1,3 +1,20 @@
+## v1.4.0
+
+The full audit pass: fair economy, one layout for every screen, aimed turrets and a lighter frame.
+
+### New features
+
+- **Critical hits.** 1 in 8 shots now crits for double damage with its own burst and CRIT! callout, matching what the README always promised.
+
+### Improvements
+
+- **One battle layout on every phone.** The wall, soldier and horizon are anchored to the bottom edge, so the zombie lane is always 310 units instead of shrinking on tall screens (it was 46% of the 16:9 length at 20:9). Window changes mid-run resync the geometry.
+- **Turrets actually aim.** Turret shots fly at their nearest target instead of straight up, so the turret upgrade track pays off.
+- **Simpler economy.** Coins settle once per run, even after a revive, and a defeat after a revive no longer counts as a second retry. Only the free wheel spin restarts its cooldown. The placeholder rewarded ad and the admin panel now exist only in debug builds.
+- **Difficulty taper.** Zombie HP and wall damage keep their steep early curve but switch to 1.075 and 1.07 per level after level 25, so the late game stays winnable. Boss rage speed is capped at 2x and summoned minions drop a quarter of the coins.
+- **Light frames.** No more list copies per shot, phasing zombie layers are bounded to the zombie instead of the screen, music synthesis runs in a background isolate, and adaptive quality can now recover on 60 Hz screens.
+- **Battle robustness.** Long frames split into sub-steps so fast shots cannot tunnel through small zombies, the touch aims on finger down, and the back gesture opens the pause panel instead of dropping the run.
+
 ## v1.3.13
 
 The revive button no longer promises a revive you cannot pay for.

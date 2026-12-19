@@ -52,7 +52,7 @@
 |---------|-------------|
 | **Hold the wall** | Zombies march from the horizon; anything that reaches the wall bites a chunk out of it, and the wall falling ends the run |
 | **Slide to aim** | Drag anywhere to move your soldier; the weapon auto-fires with its own spread, so aim is positioning |
-| **Turrets** | Two side turrets fire on their own, upgraded with their own track |
+| **Turrets** | Two side turrets fire on their own, aiming at the nearest zombie, upgraded with their own track |
 | **Glass gates** | Shoot a glass panel to break it and get a wall heal, a coin bag, a nuke, a coin buff or a freeze |
 | **Horde director** | An easy first attempt draws a bonus horde of tougher zombies worth double coins |
 | **Combos and critical hits** | Chained kills raise a combo multiplier with milestone callouts, and 1 in 8 shots crits for double damage |
