@@ -1,4 +1,6 @@
 // Pure logic tests: level curve, economy and formatting.
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mortmure/core.dart';
 import 'package:mortmure/data/levels.dart';
@@ -16,6 +18,17 @@ void main() {
         expect(threat, greaterThan(last), reason: 'level $level');
         last = threat;
       }
+    });
+
+    test('the difficulty curve tapers after level 25', () {
+      // Per-level geometric growth over a long span, so the per-pattern
+      // multipliers (swarm 0.85, finale 1.15) average out.
+      final early = math.pow(levelSpec(20).hpMul / levelSpec(5).hpMul, 1 / 15).toDouble();
+      final late = math.pow(levelSpec(80).hpMul / levelSpec(50).hpMul, 1 / 30).toDouble();
+      expect(early, greaterThan(1.09));
+      expect(late, greaterThan(1.0));
+      // Clearly gentler than the early curve, not just a hair.
+      expect(late, lessThan(early - 0.02));
     });
 
     test('every 10th level is a boss', () {

@@ -43,6 +43,15 @@ void main() {
     expect(b.state, 'lost');
   });
 
+  test('critical hits double the damage and armor caps at 80%', () {
+    expect(Battle.effectiveDamage(10, 0, crit: false), 10);
+    expect(Battle.effectiveDamage(10, 0, crit: true), 20);
+    expect(Battle.effectiveDamage(10, 0.5, crit: false), 5);
+    // Armor above the cap cannot make zombies invulnerable.
+    expect(Battle.effectiveDamage(10, 5, crit: false), closeTo(2, 1e-9));
+    expect(Battle.kCritChance, closeTo(1 / 8, 1e-12));
+  });
+
   test('a long frame is split into sub-steps with the same total time', () {
     final b = makeBattle(1);
     b.update(0.05); // one 20 fps frame

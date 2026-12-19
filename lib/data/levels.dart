@@ -65,8 +65,14 @@ LevelSpec levelSpec(int level) {
   final pattern = patternFor(level);
 
   final ease = 1 - 0.55 * math.exp(-n / 6);
-  var hpMul = math.pow(1.107, n).toDouble() * ease;
-  var dpsMul = math.pow(1.09, n).toDouble() * ease;
+  // Early growth stays steep, but after the 48 zombie cap the economy is
+  // linear, so the curve tapers instead of outrunning every upgrade:
+  // 1.107 until level 25, then 1.075 per level.
+  const taperFrom = 24;
+  final hpN = math.min(n, taperFrom);
+  final overN = math.max(0, n - taperFrom);
+  var hpMul = math.pow(1.107, hpN).toDouble() * math.pow(1.075, overN).toDouble() * ease;
+  var dpsMul = math.pow(1.09, hpN).toDouble() * math.pow(1.07, overN).toDouble() * ease;
   var coinMul = 1 + n * 0.16;
   var count = math.min(48, (6 + 1.15 * n).round());
   var duration = math.min(170.0, 22 + math.min(n, 14) + 0.45 * math.max(0, n - 14));

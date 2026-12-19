@@ -34,9 +34,11 @@ class Zombie {
     this.fly = false,
     this.phase = false,
     this.spit = false,
-  });
+  }) : baseSpeed = speed;
   final int typeIndex;
   double x, y, hp, maxHp, speed, dps, coin, r;
+  /// Speed before any rage multiplier, so boosts can be capped.
+  final double baseSpeed;
   final bool isBoss;
   final int bossStyle;
   final String bossName;
@@ -715,13 +717,24 @@ class Battle {
   }
 
   // ---------- damage ----------
+  static const double kCritChance = 0.125; // 1 in 8, as the README promises
+
+  /// Damage after armor (clamped to 80%) and an optional critical hit.
+  static double effectiveDamage(double dmg, double armor, {required bool crit}) =>
+      dmg * (1 - armor.clamp(0.0, 0.8)) * (crit ? 2 : 1);
+
   void _hitZombie(Zombie z, double dmg, Color color) {
     if (z.invulnT > 0) return;
     if (z.shellT > 0) dmg *= 0.25;
-    final actual = dmg * (1 - z.armor.clamp(0.0, 0.8));
+    final crit = rand(0, 1) < kCritChance;
+    final actual = Battle.effectiveDamage(dmg, z.armor, crit: crit);
     z.hp -= actual;
     z.hitFlash = 0.12;
     z.stun = math.min(0.08, z.stun + 0.03);
+    if (crit) {
+      fx.burst(z.x, z.y - z.r, const Color(0xFFFFD60A), n: 5, speed: 130, size: 2.5);
+      fx.pop(z.x, z.y - z.r * 2.2, 'CRIT!', const Color(0xFFFFD60A), size: 13);
+    }
     if (z.isBoss) {
       fx.burst(z.x, z.y - z.r, color, n: 3, speed: 80, size: 2);
       if (math.Random().nextDouble() < 0.25) {
@@ -926,6 +939,8 @@ class Battle {
               x: b.x + rand(-50, 50),
               yOff: rand(-10, 30),
               minion: true,
+              // Summoned minions are not a coin farm.
+              coinMul: 0.25,
             );
           }
           fx.pop(b.x, b.y - 50, 'SUMMON!', const Color(0xFFC77DFF), size: 14);
@@ -943,7 +958,8 @@ class Battle {
           b.regenT = 2.5;
           fx.pop(b.x, b.y - 50, 'REGEN!', const Color(0xFF06D6A0), size: 14);
         case 'rage':
-          b.speed *= 1.35;
+          // Capped: repeated rage cycles used to compound without limit.
+          b.speed = math.min(b.baseSpeed * 2, b.speed * 1.35);
           fx.pop(b.x, b.y - 50, 'RAGE!', const Color(0xFFFF4D6D), size: 16);
         case 'charge':
           b.y += 40;
@@ -981,7 +997,7 @@ class Battle {
     }
     if (!b.enraged && b.hp < b.maxHp * 0.5 && b.moves.contains('rage')) {
       b.enraged = true;
-      b.speed *= 1.25;
+      b.speed = math.min(b.baseSpeed * 2, b.speed * 1.25);
       b.dps *= 1.3;
     }
     return b.moveNow == 'charge' ? 2.2 : 1.0;
