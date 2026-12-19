@@ -1,6 +1,7 @@
 // Modal sheets: store, lucky wheel, daily rewards, skins, lore and settings.
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
 import '../data/levels.dart';
@@ -236,7 +237,7 @@ class _WheelSheetState extends State<_WheelSheet> {
       spinning = true;
       result = null;
     });
-    final prize = p.spinWheel(forcedIndex: forced);
+    final prize = p.spinWheel(forcedIndex: forced, free: free);
     final target = angle + math.pi * 2 * 3 + math.pi / 2 + math.Random().nextDouble() * math.pi;
     final t0 = angle;
     var t = 0.0;
@@ -300,17 +301,21 @@ class _WheelSheetState extends State<_WheelSheet> {
             const SizedBox(height: 6),
             Row(
               children: [
-                Expanded(
-                  child: ChunkyButton(
-                    label: 'AD +1 SPIN',
-                    color: kGreen,
-                    height: 38,
-                    fontSize: 12,
-                    enabled: !spinning,
-                    onTap: () => _fakeAd(() => _spin(ignoreCooldown: true, gemCost: 0)),
+                // The rewarded ad is a placeholder, so it must never ship:
+                // it would hand out unlimited spins (and 25 gem drops).
+                if (kDebugMode) ...[
+                  Expanded(
+                    child: ChunkyButton(
+                      label: 'AD +1 SPIN',
+                      color: kGreen,
+                      height: 38,
+                      fontSize: 12,
+                      enabled: !spinning,
+                      onTap: () => _fakeAd(() => _spin(ignoreCooldown: true, gemCost: 0)),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 6),
+                  const SizedBox(width: 6),
+                ],
                 Expanded(
                   child: ChunkyButton(
                     label: 'GOLDEN 10 GEMS',
@@ -921,7 +926,8 @@ class _SettingsSheet extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             GestureDetector(
-              onLongPress: () => _adminPanel(context),
+              // Developer shortcuts must not exist in a release build.
+              onLongPress: kDebugMode ? () => _adminPanel(context) : null,
               child: const Text('MORTMURE v1.3.13', style: TextStyle(color: Colors.white38, fontSize: 10)),
             ),
             const SizedBox(height: 2),

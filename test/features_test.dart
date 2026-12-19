@@ -158,6 +158,26 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  test('coins are settled once even after a revive', () {
+    final s = CoinSettlement();
+    expect(s.due(120), 120); // defeat pays the run so far
+    expect(s.due(120), 0); // same run, nothing new
+    expect(s.due(250), 130); // victory after revive pays only the rest
+    s.reset();
+    expect(s.due(80), 80); // a retry starts a fresh run
+  });
+
+  test('paid spins do not push back the free wheel spin', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Profile();
+    await p.load();
+    p.wheelFreeAt = 1000;
+    p.spinWheel(forcedIndex: 3);
+    expect(p.wheelFreeAt, 1000); // paid spin keeps the cooldown
+    p.spinWheel(free: true);
+    expect(p.wheelFreeAt, greaterThan(1000)); // free spin restarts it
+  });
+
   test('revive button only offers what the gems can pay for', () {
     expect(canRevive(0, 0), isTrue); // first revive is free
     expect(reviveLabel(0, 0), 'REVIVE FREE');

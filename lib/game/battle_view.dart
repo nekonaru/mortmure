@@ -19,6 +19,21 @@ import 'fx.dart';
 /// HUD label for the live kill combo, or null when there is nothing to show.
 String? comboLabel(int combo) => combo >= 2 ? 'x$combo COMBO' : null;
 
+/// Pays only what has not been paid yet, so a revive cannot double-pay.
+class CoinSettlement {
+  int paid = 0;
+
+  /// Returns the coins still owed for a run worth [total] so far.
+  int due(int total) {
+    final d = total - paid;
+    if (d <= 0) return 0;
+    paid = total;
+    return d;
+  }
+
+  void reset() => paid = 0;
+}
+
 /// Whether the revive button can actually do something.
 bool canRevive(int revives, int gems) =>
     revives < 2 && (revives == 0 || gems >= 15);
@@ -49,6 +64,9 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
   double s = 1;
   double time = 0;
   ZombieType? newCard;
+  final CoinSettlement _settlement = CoinSettlement();
+  bool _lostThisAttempt = false;
+  bool _exiting = false;
   final FrameBudgetTracker _tracker = FrameBudgetTracker();
   // Repaint drivers. The painter listens every frame, the HUD only every
   // fourth frame (15 fps), so a tick no longer rebuilds the whole tree.
@@ -88,7 +106,8 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
       if (battle.state != 'play' && !settled) {
         settled = true;
         if (battle.state == 'won') {
-          widget.profile.grantCoins(battle.coinsEarned + battle.winBonus);
+          // Only the remainder: a revive after a loss already paid part.
+          widget.profile.grantCoins(_settlement.due(battle.coinsEarned + battle.winBonus));
           widget.profile.winLevel(widget.level, kills: battle.kills);
           for (final type in levelSpec(widget.level).typesForCard) {
             if (!widget.profile.seenCards.contains(type)) {
@@ -99,8 +118,12 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
           }
           if (widget.profile.haptics) HapticFeedback.mediumImpact();
         } else {
-          widget.profile.grantCoins(battle.coinsEarned);
-          widget.profile.loseLevel();
+          widget.profile.grantCoins(_settlement.due(battle.coinsEarned));
+          // One retry step per attempt, not one per defeat after a revive.
+          if (!_lostThisAttempt) {
+            _lostThisAttempt = true;
+            widget.profile.loseLevel();
+          }
           if (widget.profile.haptics) HapticFeedback.heavyImpact();
         }
       }
@@ -123,6 +146,13 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
     _tickCount++;
     _frame.value++;
     if (_tickCount % 4 == 0) _hudTick.value++;
+  }
+
+  // A double tap on an exit button must not pop two routes.
+  void _exit() {
+    if (_exiting) return;
+    _exiting = true;
+    widget.onExit();
   }
 
   void _pauseToggle() {
@@ -305,7 +335,7 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
         ],
       ),
       buttons: [
-        _button('CONTINUE', const Color(0xFF06D6A0), () => widget.onExit()),
+        _button('CONTINUE', const Color(0xFF06D6A0), _exit),
         const SizedBox(height: 8),
         _button('SPIN THE WHEEL', const Color(0xFF9D4EDD), () => showWheel(context, widget.profile)),
       ],
@@ -339,10 +369,12 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
             revives = 0;
             time = 0;
             newCard = null;
+            _settlement.reset();
+            _lostThisAttempt = false;
           });
         }),
         const SizedBox(height: 8),
-        _button('GIVE UP', const Color(0xFF495057), () => widget.onExit()),
+        _button('GIVE UP', const Color(0xFF495057), _exit),
       ],
     );
   }
@@ -355,7 +387,7 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
       buttons: [
         _button('RESUME', const Color(0xFF06D6A0), _pauseToggle),
         const SizedBox(height: 8),
-        _button('QUIT', const Color(0xFF495057), () => widget.onExit()),
+        _button('QUIT', const Color(0xFF495057), _exit),
       ],
     );
   }

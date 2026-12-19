@@ -217,7 +217,10 @@ class Profile extends ChangeNotifier {
     {'kind': 'vip', 'amount': 1, 'weight': 2, 'label': 'VIP DAY'},
   ];
 
-  Map<String, Object> spinWheel({int? forcedIndex}) {
+  /// Spins the wheel. [free] marks the natural free spin; only that one
+  /// restarts the 4 hour cooldown, so paying gems never delays the next free
+  /// spin.
+  Map<String, Object> spinWheel({int? forcedIndex, bool free = false}) {
     final total = wheelPrizes.fold<int>(0, (s, p) => s + (p['weight'] as int));
     var r = math.Random().nextInt(total);
     Map<String, Object> picked = wheelPrizes.first;
@@ -243,7 +246,7 @@ class Profile extends ChangeNotifier {
     } else {
       gems += picked['amount'] as int;
     }
-    wheelFreeAt = DateTime.now().millisecondsSinceEpoch;
+    if (free) wheelFreeAt = DateTime.now().millisecondsSinceEpoch;
     save();
     notifyListeners();
     return picked;
