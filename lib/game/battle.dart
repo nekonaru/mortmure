@@ -101,7 +101,14 @@ class Shot {
 }
 
 class Gate {
-  Gate({required this.x, required this.y, required this.hp, required this.kind, required this.w, required this.h});
+  Gate({
+    required this.x,
+    required this.y,
+    required this.hp,
+    required this.kind,
+    required this.w,
+    required this.h,
+  });
   final double x, y, w, h;
   double hp, maxHp = 0;
   final String kind;
@@ -109,7 +116,13 @@ class Gate {
 }
 
 class Glob {
-  Glob({required this.x, required this.y, required this.tx, required this.ty, required this.dmg});
+  Glob({
+    required this.x,
+    required this.y,
+    required this.tx,
+    required this.ty,
+    required this.dmg,
+  });
   double x, y;
   final double tx, ty;
   final double dmg;
@@ -127,8 +140,8 @@ class Well {
 
 class Battle {
   Battle({required this.spec, required this.profile, required this.height})
-      : wallMax = profile.wallMaxHp,
-        wallHp = profile.wallMaxHp {
+    : wallMax = profile.wallMaxHp,
+      wallHp = profile.wallMaxHp {
     hz = horizonY(height);
     weapon = spec.weapon;
     _wSpec = weapon.spec;
@@ -171,6 +184,7 @@ class Battle {
       z.y = z.y.clamp(hz, wallY - z.r * 0.2);
     }
   }
+
   late final double fireInterval;
 
   double wallMax, wallHp;
@@ -223,25 +237,27 @@ class Battle {
 
   int get totalSpawned => nextSpawn;
   int get totalZombies => plan.length + (spec.boss ? 1 : 0) + hordeSize;
-  double get progress => (totalSpawned / math.max(1, totalZombies)).clamp(0.0, 1.0);
+  double get progress =>
+      (totalSpawned / math.max(1, totalZombies)).clamp(0.0, 1.0);
   bool get done => nextSpawn >= plan.length && zombies.isEmpty;
 
   /// A quiet comeback help after a lost try: more damage on the next attempt.
-  double get retryBoost => profile.level == spec.level ? 1 + math.min(3, profile.retry) * 0.08 : 1;
+  double get retryBoost =>
+      profile.level == spec.level ? 1 + math.min(3, profile.retry) * 0.08 : 1;
 
   bool get isVip => profile.vipUntil > DateTime.now().millisecondsSinceEpoch;
 
   /// Weather flavour per theme, drawn by the painter.
   String get weather => switch (spec.theme.scenery) {
-        'trees' => 'leaves',
-        'graves' => 'fog',
-        'town' => 'embers',
-        'mountains' => 'ash',
-        'crystals' => 'snow',
-        'swamp' => 'spores',
-        'ruins' => 'rain',
-        _ => 'sparks',
-      };
+    'trees' => 'leaves',
+    'graves' => 'fog',
+    'town' => 'embers',
+    'mountains' => 'ash',
+    'crystals' => 'snow',
+    'swamp' => 'spores',
+    'ruins' => 'rain',
+    _ => 'sparks',
+  };
 
   // ---------- input ----------
   void setAim(double x) {
@@ -249,7 +265,23 @@ class Battle {
   }
 
   // ---------- update ----------
+  /// Advances the battle by [dt]. Long frames are split into sub-steps so a
+  /// fast projectile (rail at 1300 u/s) cannot tunnel through a small zombie
+  /// on a slow device: at 30 fps a single step would move 43 units while a
+  /// small zombie hit box is about 26.
   void update(double dt) {
+    if (dt > 1 / 45) {
+      final steps = math.min(3, math.max(2, (dt * 60).ceil()));
+      for (var i = 0; i < steps; i++) {
+        _updateStep(dt / steps);
+        if (state != 'play') break;
+      }
+      return;
+    }
+    _updateStep(dt);
+  }
+
+  void _updateStep(double dt) {
     if (state != 'play') {
       stateT += dt;
       fx.update(dt, 30, 40);
@@ -311,7 +343,13 @@ class Battle {
           break;
         }
       }
-      _spawnZombie(idx, x: 20 + math.Random(nextSpawn + spec.level * 7).nextDouble() * (kWidth - 40));
+      _spawnZombie(
+        idx,
+        x:
+            20 +
+            math.Random(nextSpawn + spec.level * 7).nextDouble() *
+                (kWidth - 40),
+      );
       nextSpawn++;
     }
     if (spec.boss && !bossSpawned && t >= bossAt) {
@@ -327,12 +365,25 @@ class Battle {
           final type = spec.types[i % spec.types.length][0];
           _spawnZombie(type, x: rand(20, kWidth - 20), hpMul: 1.5, coinMul: 2);
         }
-        fx.pop(kWidth / 2, wallY - 180, 'HORDE!', const Color(0xFFFF4D6D), size: 20);
+        fx.pop(
+          kWidth / 2,
+          wallY - 180,
+          'HORDE!',
+          const Color(0xFFFF4D6D),
+          size: 20,
+        );
       }
     }
   }
 
-  void _spawnZombie(int typeIndex, {double? x, double yOff = 0, bool minion = false, double hpMul = 1, double coinMul = 1}) {
+  void _spawnZombie(
+    int typeIndex, {
+    double? x,
+    double yOff = 0,
+    bool minion = false,
+    double hpMul = 1,
+    double coinMul = 1,
+  }) {
     final z = kZombies[typeIndex];
     final hpM = spec.hpMul * (minion ? 0.5 : 1) * hpMul;
     final zz = Zombie(
@@ -364,24 +415,26 @@ class Battle {
     onSound?.call('boss');
     final base = kZombies[math.min(5, kZombies.length - 1)];
     final hp = base.hp * 5 * spec.hpMul;
-    zombies.add(Zombie(
-      typeIndex: -1,
-      x: kWidth / 2,
-      y: hz,
-      hp: hp,
-      maxHp: hp,
-      speed: 18,
-      dps: base.attack * spec.dpsMul * 1.1,
-      coin: 60 * spec.coinMul,
-      r: 26,
-      isBoss: true,
-      bossStyle: spec.area % kBosses.length,
-      bossName: d.name,
-      moves: d.moves,
-      skin: d.skin,
-      cloth: d.cloth,
-      acc: d.acc,
-    ));
+    zombies.add(
+      Zombie(
+        typeIndex: -1,
+        x: kWidth / 2,
+        y: hz,
+        hp: hp,
+        maxHp: hp,
+        speed: 18,
+        dps: base.attack * spec.dpsMul * 1.1,
+        coin: 60 * spec.coinMul,
+        r: 26,
+        isBoss: true,
+        bossStyle: spec.area % kBosses.length,
+        bossName: d.name,
+        moves: d.moves,
+        skin: d.skin,
+        cloth: d.cloth,
+        acc: d.acc,
+      ),
+    );
     fx.pop(kWidth / 2, 260, 'BOSS!', const Color(0xFFFF4D6D), size: 22);
   }
 
@@ -390,7 +443,14 @@ class Battle {
     fireT -= dt;
     if (fireT > 0) return;
     fireT = fireInterval * (curseT > 0 ? 1.8 : 1);
-    const soundByClass = ['shot_throw', 'shot_string', 'shot_gun', 'shot_launcher', 'shot_fire', 'shot_energy'];
+    const soundByClass = [
+      'shot_throw',
+      'shot_string',
+      'shot_gun',
+      'shot_launcher',
+      'shot_fire',
+      'shot_energy',
+    ];
     onSound?.call(soundByClass[weapon.cls.clamp(0, 5)]);
     final dmg = profile.weaponDps * fireInterval / _wSpec.count * retryBoost;
     final n = _wSpec.count;
@@ -398,20 +458,22 @@ class Battle {
       final o = i - (n - 1) / 2;
       final a = -math.pi / 2 + o * _wSpec.spread + rand(-0.02, 0.02);
       final speed = _wSpec.speed;
-      shots.add(Shot(
-        x: playerX,
-        y: playerY - 26,
-        vx: math.cos(a) * speed,
-        vy: math.sin(a) * speed,
-        dmg: dmg,
-        kind: weapon.kind,
-        color: weapon.color,
-        radius: _wSpec.radius,
-        behavior: _wSpec.behavior,
-        reach: reach,
-        pierce: _wSpec.pierce,
-        explodeRadius: _wSpec.explodeRadius,
-      ));
+      shots.add(
+        Shot(
+          x: playerX,
+          y: playerY - 26,
+          vx: math.cos(a) * speed,
+          vy: math.sin(a) * speed,
+          dmg: dmg,
+          kind: weapon.kind,
+          color: weapon.color,
+          radius: _wSpec.radius,
+          behavior: _wSpec.behavior,
+          reach: reach,
+          pierce: _wSpec.pierce,
+          explodeRadius: _wSpec.explodeRadius,
+        ),
+      );
     }
   }
 
@@ -423,21 +485,30 @@ class Battle {
       final target = _nearestZombie(tx, fromY: wallY - 40);
       if (target == null) continue;
       final dmg = profile.turretDps * 0.45 / 2;
-      shots.add(Shot(
-        x: tx,
-        y: wallY - 10,
-        vx: 0,
-        vy: -640,
-        dmg: dmg,
-        kind: 'turret',
-        color: const Color(0xFFFFD60A),
-        radius: 4,
-        behavior: ShotBehavior.straight,
-        reach: wallY - hz,
-        pierce: 1,
-        explodeRadius: 0,
-        player: false,
-      ));
+      // Aim at the target: firing straight up missed everything off-center.
+      final dx = target.x - tx;
+      final dy = target.y - (wallY - 10);
+      final len = math.sqrt(dx * dx + dy * dy);
+      const speed = 640.0;
+      final vx = len > 1 ? dx / len * speed : 0.0;
+      final vy = len > 1 ? dy / len * speed : -speed;
+      shots.add(
+        Shot(
+          x: tx,
+          y: wallY - 10,
+          vx: vx,
+          vy: vy,
+          dmg: dmg,
+          kind: 'turret',
+          color: const Color(0xFFFFD60A),
+          radius: 4,
+          behavior: ShotBehavior.straight,
+          reach: math.max(wallY - hz, len + 40),
+          pierce: 1,
+          explodeRadius: 0,
+          player: false,
+        ),
+      );
     }
   }
 
@@ -464,14 +535,16 @@ class Battle {
     const kinds = ['heal', 'coins', 'nuke', 'buff', 'freeze'];
     final kind = kinds[math.Random().nextInt(kinds.length)];
     final w = rand(46, 62);
-    gates.add(Gate(
-      x: rand(60, kWidth - 60 - w),
-      y: rand(hz + 70, wallY - 110),
-      hp: 26 + spec.level * 1.6,
-      kind: kind,
-      w: w,
-      h: 40,
-    )..maxHp = 26 + spec.level * 1.6);
+    gates.add(
+      Gate(
+        x: rand(60, kWidth - 60 - w),
+        y: rand(hz + 70, wallY - 110),
+        hp: 26 + spec.level * 1.6,
+        kind: kind,
+        w: w,
+        h: 40,
+      )..maxHp = 26 + spec.level * 1.6,
+    );
   }
 
   void _breakGate(Gate g) {
@@ -484,7 +557,10 @@ class Battle {
         c = const Color(0xFF06D6A0);
         fx.pop(g.x + g.w / 2, g.y, 'WALL HEAL', c, size: 16);
       case 'coins':
-        final amount = (spec.count * 6 * spec.coinMul).round().clamp(15, 1 << 30);
+        final amount = (spec.count * 6 * spec.coinMul).round().clamp(
+          15,
+          1 << 30,
+        );
         coinsEarned += amount;
         c = const Color(0xFFFFD60A);
         fx.pop(g.x + g.w / 2, g.y, '+$amount', c, size: 16);
@@ -533,9 +609,14 @@ class Battle {
         s.x += tx / d * 420 * dt;
         s.y += ty / d * 420 * dt;
       }
-      if (s.dist >= s.reach || s.y < hz - 20 || s.x < -20 || s.x > kWidth + 20) {
+      if (s.dist >= s.reach ||
+          s.y < hz - 20 ||
+          s.x < -20 ||
+          s.x > kWidth + 20) {
         s.dead = true;
-        if (s.explodeRadius > 0) _explode(s.x, s.y, s.explodeRadius, s.dmg * 0.6, s.color);
+        if (s.explodeRadius > 0) {
+          _explode(s.x, s.y, s.explodeRadius, s.dmg * 0.6, s.color);
+        }
         continue;
       }
 
@@ -566,7 +647,9 @@ class Battle {
           s.pierce--;
           if (s.pierce <= 0) {
             s.dead = true;
-            if (s.explodeRadius > 0) _explode(s.x, s.y, s.explodeRadius, s.dmg * 0.7, s.color);
+            if (s.explodeRadius > 0) {
+              _explode(s.x, s.y, s.explodeRadius, s.dmg * 0.7, s.color);
+            }
             break;
           }
         }
@@ -634,7 +717,13 @@ class Battle {
     if (z.isBoss) {
       fx.burst(z.x, z.y - z.r, color, n: 3, speed: 80, size: 2);
       if (math.Random().nextDouble() < 0.25) {
-        fx.pop(z.x + rand(-14, 14), z.y - z.r * 1.6, actual.round().toString(), const Color(0xFFFFD60A), size: 11);
+        fx.pop(
+          z.x + rand(-14, 14),
+          z.y - z.r * 1.6,
+          actual.round().toString(),
+          const Color(0xFFFFD60A),
+          size: 11,
+        );
       }
     } else {
       fx.burst(z.x, z.y - z.r * 0.8, color, n: 3, speed: 70, size: 2);
@@ -649,23 +738,51 @@ class Battle {
     kills++;
     combo++;
     comboT = 2.5;
-    var coin = z.coin * (coinBuffT > 0 ? 2 : 1) * (isVip ? 1.5 : 1) * (profile.doubler > 0 ? 2 : 1);
+    var coin =
+        z.coin *
+        (coinBuffT > 0 ? 2 : 1) *
+        (isVip ? 1.5 : 1) *
+        (profile.doubler > 0 ? 2 : 1);
     if (combo >= 10) coin *= 1 + math.min(1.0, combo / 100);
     coinsEarned += coin.round();
     fx.coin(z.x, z.y - z.r);
     fx.gib(z.x, z.y - z.r * 0.5, z.skin, n: z.isBoss ? 14 : 4, big: z.isBoss);
-    fx.burst(z.x, z.y - z.r * 0.6, z.skin, n: z.isBoss ? 24 : 6, speed: z.isBoss ? 220 : 100);
+    fx.burst(
+      z.x,
+      z.y - z.r * 0.6,
+      z.skin,
+      n: z.isBoss ? 24 : 6,
+      speed: z.isBoss ? 220 : 100,
+    );
     if (z.isBoss) {
       shake = 12;
       fx.pop(z.x, z.y - 60, 'BOSS DOWN', const Color(0xFFFFD60A), size: 20);
     }
-    final milestone = <int, String>{10: 'NICE!', 25: 'GREAT!', 50: 'AWESOME!', 100: 'UNSTOPPABLE!', 200: 'GODLIKE!'};
+    final milestone = <int, String>{
+      10: 'NICE!',
+      25: 'GREAT!',
+      50: 'AWESOME!',
+      100: 'UNSTOPPABLE!',
+      200: 'GODLIKE!',
+    };
     if (milestone.containsKey(combo)) {
-      fx.pop(kWidth / 2, wallY - 160, milestone[combo]!, const Color(0xFFFF9F1C), size: 20);
+      fx.pop(
+        kWidth / 2,
+        wallY - 160,
+        milestone[combo]!,
+        const Color(0xFFFF9F1C),
+        size: 20,
+      );
     }
     if (math.Random().nextDouble() < 0.3) {
       const words = ['SPLAT!', 'BAM!', 'POW!', 'CRUNCH!', 'WHAM!', 'BONK!'];
-      fx.pop(z.x, z.y - 30, words[math.Random().nextInt(words.length)], const Color(0xFFFFFFFF), size: 12);
+      fx.pop(
+        z.x,
+        z.y - 30,
+        words[math.Random().nextInt(words.length)],
+        const Color(0xFFFFFFFF),
+        size: 12,
+      );
     }
     if (z.blast > 0) {
       wallHp -= z.blast;
@@ -717,13 +834,15 @@ class Battle {
         z.attackT -= dt;
         if (z.attackT <= 0) {
           z.attackT = 2.2;
-          globs.add(Glob(
-            x: z.x,
-            y: z.y - z.r,
-            tx: rand(30, kWidth - 30),
-            ty: wallY + rand(-10, 10),
-            dmg: z.dps * 0.8,
-          ));
+          globs.add(
+            Glob(
+              x: z.x,
+              y: z.y - z.r,
+              tx: rand(30, kWidth - 30),
+              ty: wallY + rand(-10, 10),
+              dmg: z.dps * 0.8,
+            ),
+          );
         }
       }
 
@@ -755,7 +874,13 @@ class Battle {
             wallSoundT = 0.35;
           }
           shake = math.max(shake, z.isBoss ? 8 : 3);
-          fx.burst(z.x, wallY, const Color(0xFFFF6B35), n: z.isBoss ? 10 : 5, speed: 110);
+          fx.burst(
+            z.x,
+            wallY,
+            const Color(0xFFFF6B35),
+            n: z.isBoss ? 10 : 5,
+            speed: 110,
+          );
         }
       }
     }
@@ -765,7 +890,9 @@ class Battle {
     if (!b.isBoss) return 1;
     b.moveT -= dt;
     if (b.moveT <= 0) {
-      b.moveNow = b.moves.isEmpty ? 'strafe' : b.moves[b.moveIdx % b.moves.length];
+      b.moveNow = b.moves.isEmpty
+          ? 'strafe'
+          : b.moves[b.moveIdx % b.moves.length];
       b.moveIdx++;
       b.moveT = 4.5;
       switch (b.moveNow) {
@@ -773,17 +900,36 @@ class Battle {
           b.shellT = 2.6;
         case 'spit':
           for (var i = 0; i < 3; i++) {
-            globs.add(Glob(x: b.x + rand(-20, 20), y: b.y, tx: playerX + rand(-40, 40), ty: wallY + rand(-20, 20), dmg: b.dps * 0.6));
+            globs.add(
+              Glob(
+                x: b.x + rand(-20, 20),
+                y: b.y,
+                tx: playerX + rand(-40, 40),
+                ty: wallY + rand(-20, 20),
+                dmg: b.dps * 0.6,
+              ),
+            );
           }
         case 'summon':
           for (var i = 0; i < 3; i++) {
-            _spawnZombie(b.typeIndex < 0 ? 0 : b.typeIndex, x: b.x + rand(-50, 50), yOff: rand(-10, 30), minion: true);
+            _spawnZombie(
+              b.typeIndex < 0 ? 0 : b.typeIndex,
+              x: b.x + rand(-50, 50),
+              yOff: rand(-10, 30),
+              minion: true,
+            );
           }
           fx.pop(b.x, b.y - 50, 'SUMMON!', const Color(0xFFC77DFF), size: 14);
         case 'quake':
           shake = 16;
           wallHp -= wallMax * 0.06;
-          fx.pop(kWidth / 2, wallY - 100, 'QUAKE!', const Color(0xFFFF9F1C), size: 18);
+          fx.pop(
+            kWidth / 2,
+            wallY - 100,
+            'QUAKE!',
+            const Color(0xFFFF9F1C),
+            size: 18,
+          );
         case 'regen':
           b.regenT = 2.5;
           fx.pop(b.x, b.y - 50, 'REGEN!', const Color(0xFF06D6A0), size: 14);
@@ -796,7 +942,13 @@ class Battle {
         case 'slam':
           shake = 18;
           wallHp -= wallMax * 0.1;
-          fx.pop(kWidth / 2, wallY - 100, 'SLAM!', const Color(0xFFFF6B35), size: 18);
+          fx.pop(
+            kWidth / 2,
+            wallY - 100,
+            'SLAM!',
+            const Color(0xFFFF6B35),
+            size: 18,
+          );
         case 'heal':
           b.hp = math.min(b.maxHp, b.hp + b.maxHp * 0.08);
           fx.pop(b.x, b.y - 50, 'HEAL!', const Color(0xFF06D6A0), size: 14);
@@ -805,7 +957,13 @@ class Battle {
           fx.pop(b.x, b.y - 50, 'SHIELD!', const Color(0xFFADB5BD), size: 14);
         case 'curse':
           curseT = 4;
-          fx.pop(kWidth / 2, wallY - 140, 'CURSED!', const Color(0xFF9D4EDD), size: 16);
+          fx.pop(
+            kWidth / 2,
+            wallY - 140,
+            'CURSED!',
+            const Color(0xFF9D4EDD),
+            size: 16,
+          );
         case 'dash':
           b.moveX = rand(-240, 240);
         default:
@@ -830,7 +988,13 @@ class Battle {
     for (final z in zombies.toList()) {
       z.y = math.max(hz + 20, z.y - 120);
     }
-    fx.pop(kWidth / 2, wallY - 160, 'REVIVED', const Color(0xFF06D6A0), size: 20);
+    fx.pop(
+      kWidth / 2,
+      wallY - 160,
+      'REVIVED',
+      const Color(0xFF06D6A0),
+      size: 20,
+    );
   }
 
   int get winBonus => (spec.count * 4 * spec.coinMul).round();

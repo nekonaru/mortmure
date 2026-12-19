@@ -43,6 +43,37 @@ void main() {
     expect(b.state, 'lost');
   });
 
+  test('a long frame is split into sub-steps with the same total time', () {
+    final b = makeBattle(1);
+    b.update(0.05); // one 20 fps frame
+    expect(b.t, closeTo(0.05, 1e-9));
+    for (var i = 0; i < 60 * 3; i++) {
+      b.update(1 / 60);
+    }
+    expect(b.t, closeTo(0.05 + 3, 1e-6));
+  });
+
+  test('turrets aim at their target instead of firing straight up', () {
+    final b = makeBattle(1);
+    b.zombies.add(Zombie(
+      typeIndex: 0,
+      x: 200,
+      y: b.hz + 120,
+      hp: 1000,
+      maxHp: 1000,
+      speed: 0,
+      dps: 0,
+      coin: 0,
+      r: 12,
+    ));
+    b.update(0.01);
+    final turretShots = b.shots.where((s) => s.kind == 'turret').toList();
+    expect(turretShots, isNotEmpty);
+    // Target is at the center, turrets sit at the sides: a straight-up shot
+    // would have vx == 0.
+    expect(turretShots.any((s) => s.vx.abs() > 1), isTrue);
+  });
+
   test('revive brings a lost battle back', () {
     final b = makeBattle(60, weaponTrack: 0, wallTrack: 0);
     var steps = 0;

@@ -44,7 +44,12 @@ String reviveLabel(int revives, int gems) => revives == 0
     : (gems >= 15 ? 'REVIVE - 15 GEMS' : 'NEED 15 GEMS');
 
 class BattleScreen extends StatefulWidget {
-  const BattleScreen({super.key, required this.profile, required this.level, required this.onExit});
+  const BattleScreen({
+    super.key,
+    required this.profile,
+    required this.level,
+    required this.onExit,
+  });
   final Profile profile;
   final int level;
   final VoidCallback onExit;
@@ -53,7 +58,8 @@ class BattleScreen extends StatefulWidget {
   State<BattleScreen> createState() => _BattleScreenState();
 }
 
-class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderStateMixin {
+class _BattleScreenState extends State<BattleScreen>
+    with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   Battle? _battle;
   Duration _last = Duration.zero;
@@ -93,7 +99,9 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
   }
 
   void _tick(Duration elapsed) {
-    final dt = _last == Duration.zero ? 0.016 : (elapsed - _last).inMicroseconds / 1e6;
+    final dt = _last == Duration.zero
+        ? 0.016
+        : (elapsed - _last).inMicroseconds / 1e6;
     _last = elapsed;
     // Paused screens do not repaint at all: zero frame cost while open.
     if (paused) return;
@@ -101,13 +109,17 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
     time += step;
     _tracker.add(step);
     if (_battle != null) {
-      battle.fx.quality = FrameBudgetTracker.particleScaleForLevel(_tracker.level);
+      battle.fx.quality = FrameBudgetTracker.particleScaleForLevel(
+        _tracker.level,
+      );
       battle.update(step);
       if (battle.state != 'play' && !settled) {
         settled = true;
         if (battle.state == 'won') {
           // Only the remainder: a revive after a loss already paid part.
-          widget.profile.grantCoins(_settlement.due(battle.coinsEarned + battle.winBonus));
+          widget.profile.grantCoins(
+            _settlement.due(battle.coinsEarned + battle.winBonus),
+          );
           widget.profile.winLevel(widget.level, kills: battle.kills);
           for (final type in levelSpec(widget.level).typesForCard) {
             if (!widget.profile.seenCards.contains(type)) {
@@ -164,6 +176,10 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
     });
   }
 
+  void _pause() {
+    if (!paused) _pauseToggle();
+  }
+
   void _revive() {
     if (revives >= 2) return;
     if (revives == 1 && widget.profile.gems < 15) return;
@@ -177,44 +193,73 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF05050F),
-      body: LayoutBuilder(builder: (context, box) {
-        final vp = GameViewport(box.maxWidth, box.maxHeight);
-        s = vp.scale;
-        final h = vp.gameHeight;
-        _battle ??= Battle(spec: levelSpec(widget.level), profile: widget.profile, height: h)
-          ..onSound = (n) { Sound.i.play(n); if (n == 'boss') Sound.i.music('boss'); };
-        // Split screen or a foldable changing size mid-run must not desync
-        // the wall and horizon from the drawn background.
-        _battle!.resize(h);
-        final top = (box.maxHeight - h * s) / 2;
-        return Stack(
-          children: [
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onPanStart: (d) => _aim(d.localPosition),
-              onPanUpdate: (d) => _aim(d.localPosition),
-              child: AnimatedBuilder(
-                animation: _frame,
-                builder: (context, _) => RepaintBoundary(
-                  child: CustomPaint(
-                    size: Size(box.maxWidth, box.maxHeight),
-                    painter: _BattlePainter(battle, widget.profile, time, h, s, top, _tracker.level),
+    // The system back gesture opens the pause panel instead of dropping the
+    // whole run (and its unbanked coins) without a word.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _pause();
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFF05050F),
+        body: LayoutBuilder(
+          builder: (context, box) {
+            final vp = GameViewport(box.maxWidth, box.maxHeight);
+            s = vp.scale;
+            final h = vp.gameHeight;
+            _battle ??=
+                Battle(
+                    spec: levelSpec(widget.level),
+                    profile: widget.profile,
+                    height: h,
+                  )
+                  ..onSound = (n) {
+                    Sound.i.play(n);
+                    if (n == 'boss') Sound.i.music('boss');
+                  };
+            // Split screen or a foldable changing size mid-run must not desync
+            // the wall and horizon from the drawn background.
+            _battle!.resize(h);
+            final top = (box.maxHeight - h * s) / 2;
+            return Stack(
+              children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  // onPanDown fires on touch down, so a plain tap already moves
+                  // the soldier instead of waiting for the touch slop.
+                  onPanDown: (d) => _aim(d.localPosition),
+                  onPanStart: (d) => _aim(d.localPosition),
+                  onPanUpdate: (d) => _aim(d.localPosition),
+                  child: AnimatedBuilder(
+                    animation: _frame,
+                    builder: (context, _) => RepaintBoundary(
+                      child: CustomPaint(
+                        size: Size(box.maxWidth, box.maxHeight),
+                        painter: _BattlePainter(
+                          battle,
+                          widget.profile,
+                          time,
+                          h,
+                          s,
+                          top,
+                          _tracker.level,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-            AnimatedBuilder(
-              animation: _hudTick,
-              builder: (context, _) => _hud(context),
-            ),
-            if (battle.state == 'won') _victory(context),
-            if (battle.state == 'lost') _defeat(context),
-            if (paused) _pauseOverlay(context),
-          ],
-        );
-      }),
+                AnimatedBuilder(
+                  animation: _hudTick,
+                  builder: (context, _) => _hud(context),
+                ),
+                if (battle.state == 'won') _victory(context),
+                if (battle.state == 'lost') _defeat(context),
+                if (paused) _pauseOverlay(context),
+              ],
+            );
+          },
+        ),
+      ),
     );
   }
 
@@ -242,7 +287,11 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
                     _pill(label, const Color(0xFFFF9F1C)),
                   ],
                   const Spacer(),
-                  _pill('${p.coinsEarned}', const Color(0xFFB08900), icon: Icons.monetization_on),
+                  _pill(
+                    '${p.coinsEarned}',
+                    const Color(0xFFB08900),
+                    icon: Icons.monetization_on,
+                  ),
                   const SizedBox(width: 6),
                   Semantics(
                     button: true,
@@ -269,7 +318,9 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
                       valueColor: AlwaysStoppedAnimation(
                         p.wallHp / p.wallMax > 0.5
                             ? const Color(0xFF06D6A0)
-                            : (p.wallHp / p.wallMax > 0.25 ? const Color(0xFFFF9F1C) : const Color(0xFFFF4D6D)),
+                            : (p.wallHp / p.wallMax > 0.25
+                                  ? const Color(0xFFFF9F1C)
+                                  : const Color(0xFFFF4D6D)),
                       ),
                     ),
                   ),
@@ -280,7 +331,9 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
                       value: p.progress,
                       minHeight: 4,
                       backgroundColor: const Color(0x55222233),
-                      valueColor: const AlwaysStoppedAnimation(Color(0xFF7B2CBF)),
+                      valueColor: const AlwaysStoppedAnimation(
+                        Color(0xFF7B2CBF),
+                      ),
                     ),
                   ),
                 ],
@@ -292,7 +345,12 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
                 padding: const EdgeInsets.only(bottom: 18),
                 child: Text(
                   'SLIDE TO AIM - THE GUN FIRES BY ITSELF',
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1),
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.7),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1,
+                  ),
                 ),
               ),
           ],
@@ -304,7 +362,10 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
   Widget _pill(String text, Color color, {IconData? icon}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(20),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -312,7 +373,15 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
             Icon(icon, size: 13, color: Colors.white),
             const SizedBox(width: 4),
           ],
-          Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 0.5)),
+          Text(
+            text,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
+              fontSize: 12,
+              letterSpacing: 0.5,
+            ),
+          ),
         ],
       ),
     );
@@ -334,13 +403,21 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           for (var i = 0; i < 3; i++)
-            Icon(Icons.star_rounded, size: 32, color: i < stars ? const Color(0xFFFFD60A) : Colors.white12),
+            Icon(
+              Icons.star_rounded,
+              size: 32,
+              color: i < stars ? const Color(0xFFFFD60A) : Colors.white12,
+            ),
         ],
       ),
       buttons: [
         _button('CONTINUE', const Color(0xFF06D6A0), _exit),
         const SizedBox(height: 8),
-        _button('SPIN THE WHEEL', const Color(0xFF9D4EDD), () => showWheel(context, widget.profile)),
+        _button(
+          'SPIN THE WHEEL',
+          const Color(0xFF9D4EDD),
+          () => showWheel(context, widget.profile),
+        ),
       ],
     );
   }
@@ -352,7 +429,8 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
       lines: [
         '${battle.kills} ZOMBIES DOWN',
         '+${battle.coinsEarned} COINS KEPT',
-        if (widget.profile.retry > 0) 'RETRY BOOST +${math.min(3, widget.profile.retry) * 8}% DAMAGE',
+        if (widget.profile.retry > 0)
+          'RETRY BOOST +${math.min(3, widget.profile.retry) * 8}% DAMAGE',
       ],
       buttons: [
         if (revives < 2)
@@ -365,8 +443,16 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
         const SizedBox(height: 8),
         _button('RETRY', const Color(0xFF3A86FF), () {
           setState(() {
-            _battle = Battle(spec: levelSpec(widget.level), profile: widget.profile, height: battle.height)
-              ..onSound = (n) { Sound.i.play(n); if (n == 'boss') Sound.i.music('boss'); };
+            _battle =
+                Battle(
+                    spec: levelSpec(widget.level),
+                    profile: widget.profile,
+                    height: battle.height,
+                  )
+                  ..onSound = (n) {
+                    Sound.i.play(n);
+                    if (n == 'boss') Sound.i.music('boss');
+                  };
             settled = false;
             _endShown = false;
             revives = 0;
@@ -416,16 +502,28 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(title, style: TextStyle(fontFamily: 'Luckiest', color: color, fontSize: 26, letterSpacing: 1)),
+            Text(
+              title,
+              style: TextStyle(
+                fontFamily: 'Luckiest',
+                color: color,
+                fontSize: 26,
+                letterSpacing: 1,
+              ),
+            ),
             const SizedBox(height: 8),
             for (final l in lines) ...[
-              Text(l, style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w700)),
+              Text(
+                l,
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               const SizedBox(height: 2),
             ],
-            if (extra != null) ...[
-              const SizedBox(height: 10),
-              extra,
-            ],
+            if (extra != null) ...[const SizedBox(height: 10), extra],
             const SizedBox(height: 14),
             ...buttons,
           ],
@@ -434,7 +532,12 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
     );
   }
 
-  Widget _button(String label, Color color, VoidCallback onTap, {bool enabled = true}) {
+  Widget _button(
+    String label,
+    Color color,
+    VoidCallback onTap, {
+    bool enabled = true,
+  }) {
     return SizedBox(
       width: double.infinity,
       height: 44,
@@ -443,11 +546,17 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
         style: FilledButton.styleFrom(
           backgroundColor: color,
           disabledBackgroundColor: const Color(0xFF3A3A4A),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
         child: Text(
           label,
-          style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1, color: enabled ? Colors.white : Colors.white54),
+          style: TextStyle(
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1,
+            color: enabled ? Colors.white : Colors.white54,
+          ),
         ),
       ),
     );
@@ -456,7 +565,15 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
 
 // ---------- painter ----------
 class _BattlePainter extends CustomPainter {
-  _BattlePainter(this.b, this.profile, this.time, this.gameH, this.scale, this.top, this.qualityLevel);
+  _BattlePainter(
+    this.b,
+    this.profile,
+    this.time,
+    this.gameH,
+    this.scale,
+    this.top,
+    this.qualityLevel,
+  );
   final Battle b;
   final Profile profile;
   final double time;
@@ -483,7 +600,10 @@ class _BattlePainter extends CustomPainter {
     canvas.translate(0, top);
     canvas.scale(scale);
     if (b.state == 'play') {
-      canvas.translate(math.sin(time * 60) * b.shake * 0.3, math.cos(time * 70) * b.shake * 0.3);
+      canvas.translate(
+        math.sin(time * 60) * b.shake * 0.3,
+        math.cos(time * 70) * b.shake * 0.3,
+      );
     }
     final th = b.spec.theme;
     drawStaticBackground(canvas, th, b.hz, gameH);
@@ -503,7 +623,12 @@ class _BattlePainter extends CustomPainter {
       final p = perspective(z.y, b.hz, b.wallY);
       final vis = z.phase ? (0.55 + 0.45 * z.fade) : 1.0;
       canvas.save();
-      if (vis < 1) canvas.saveLayer(Rect.fromLTWH(0, 0, kWidth, gameH), Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: vis));
+      if (vis < 1) {
+        canvas.saveLayer(
+          Rect.fromLTWH(0, 0, kWidth, gameH),
+          Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: vis),
+        );
+      }
       drawZombie(canvas, z, p * (z.isBoss ? 1.0 : 1.3), time, wallY: b.wallY);
       if (vis < 1) canvas.restore();
       canvas.restore();
@@ -519,8 +644,23 @@ class _BattlePainter extends CustomPainter {
     drawTurret(canvas, kWidth - 60, time, wallY: b.wallY);
 
     // player
-    drawSoldier(canvas, b.playerX, b.playerY, profile, time, dead: b.state == 'lost');
-    drawWeather(canvas, b.weather, time, gameH, b.hz, 100, count: FrameBudgetTracker.weatherCountForLevel(qualityLevel));
+    drawSoldier(
+      canvas,
+      b.playerX,
+      b.playerY,
+      profile,
+      time,
+      dead: b.state == 'lost',
+    );
+    drawWeather(
+      canvas,
+      b.weather,
+      time,
+      gameH,
+      b.hz,
+      100,
+      count: FrameBudgetTracker.weatherCountForLevel(qualityLevel),
+    );
 
     // shots
     for (final s in b.shots) {
@@ -529,7 +669,11 @@ class _BattlePainter extends CustomPainter {
     // wells
     for (final w in b.wells) {
       final t = (1 - w.age / w.life).clamp(0.0, 1.0);
-      canvas.drawCircle(Offset(w.x, w.y), 26 * (0.6 + t * 0.6), _cfg(const Color(0x667B2CBF).withValues(alpha: t * 0.6)));
+      canvas.drawCircle(
+        Offset(w.x, w.y),
+        26 * (0.6 + t * 0.6),
+        _cfg(const Color(0x667B2CBF).withValues(alpha: t * 0.6)),
+      );
       canvas.drawCircle(Offset(w.x, w.y), 10, _cfg(const Color(0xCC10002B)));
     }
     // globs
@@ -560,9 +704,23 @@ class _BattlePainter extends CustomPainter {
       if (!z.isBoss) continue;
       final w = 120.0;
       final y = 72.0;
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(kWidth / 2 - w / 2, y, w, 8), const Radius.circular(4)), _cfg(const Color(0xAA000000)));
       canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(kWidth / 2 - w / 2, y, w * (z.hp / z.maxHp).clamp(0, 1), 8), const Radius.circular(4)),
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(kWidth / 2 - w / 2, y, w, 8),
+          const Radius.circular(4),
+        ),
+        _cfg(const Color(0xAA000000)),
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            kWidth / 2 - w / 2,
+            y,
+            w * (z.hp / z.maxHp).clamp(0, 1),
+            8,
+          ),
+          const Radius.circular(4),
+        ),
         _cfg(const Color(0xFFFF4D6D)),
       );
       final tp = textPainter(z.bossName, const Color(0xFFFFFFFF), 10);
@@ -588,13 +746,27 @@ class _BattlePainter extends CustomPainter {
     }
     switch (s.kind) {
       case 'flame':
-        canvas.drawCircle(Offset(s.x, s.y), s.radius * (0.8 + math.sin(s.age * 30) * 0.25), _cfg(s.color.withValues(alpha: 0.8)));
+        canvas.drawCircle(
+          Offset(s.x, s.y),
+          s.radius * (0.8 + math.sin(s.age * 30) * 0.25),
+          _cfg(s.color.withValues(alpha: 0.8)),
+        );
       case 'laser':
       case 'rail':
-        canvas.drawRect(Rect.fromCenter(center: Offset(s.x, s.y), width: 3, height: 26), _cfg(s.color));
+        canvas.drawRect(
+          Rect.fromCenter(center: Offset(s.x, s.y), width: 3, height: 26),
+          _cfg(s.color),
+        );
       case 'rocket':
-        canvas.drawRect(Rect.fromCenter(center: Offset(s.x, s.y), width: 8, height: 12), _cfg(s.color));
-        canvas.drawCircle(Offset(s.x, s.y + 8), 3, _cfg(const Color(0xAAFF9F1C)));
+        canvas.drawRect(
+          Rect.fromCenter(center: Offset(s.x, s.y), width: 8, height: 12),
+          _cfg(s.color),
+        );
+        canvas.drawCircle(
+          Offset(s.x, s.y + 8),
+          3,
+          _cfg(const Color(0xAAFF9F1C)),
+        );
       case 'grenade':
         canvas.drawCircle(Offset(s.x, s.y), 5, _cfg(s.color));
       case 'blackhole':
@@ -605,17 +777,27 @@ class _BattlePainter extends CustomPainter {
         canvas.save();
         canvas.translate(s.x, s.y);
         canvas.rotate(s.age * 14);
-        canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: 10, height: 3), _cfg(s.color));
+        canvas.drawRect(
+          Rect.fromCenter(center: Offset.zero, width: 10, height: 3),
+          _cfg(s.color),
+        );
         canvas.restore();
       case 'spear':
         canvas.save();
         canvas.translate(s.x, s.y);
         canvas.rotate(-math.pi / 2);
-        canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: 3, height: 18), _cfg(s.color));
+        canvas.drawRect(
+          Rect.fromCenter(center: Offset.zero, width: 3, height: 18),
+          _cfg(s.color),
+        );
         canvas.restore();
       case 'ion':
         canvas.drawCircle(Offset(s.x, s.y), 5, _cfg(s.color));
-        canvas.drawCircle(Offset(s.x, s.y), 9, _cfg(s.color.withValues(alpha: 0.35)));
+        canvas.drawCircle(
+          Offset(s.x, s.y),
+          9,
+          _cfg(s.color.withValues(alpha: 0.35)),
+        );
       default:
         canvas.drawCircle(Offset(s.x, s.y), s.radius, _cfg(s.color));
     }

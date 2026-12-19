@@ -34,8 +34,7 @@ class GameViewport {
   final double height;
 
   /// Design height for this aspect ratio.
-  double get gameHeight =>
-      math.max(kBaseHeight, kWidth * height / width);
+  double get gameHeight => math.max(kBaseHeight, kWidth * height / width);
 
   /// Pixels per game unit.
   double get scale => width / kWidth;
