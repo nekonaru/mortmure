@@ -240,9 +240,10 @@ void drawGround(Canvas c, AreaTheme th, double hz, double h) {
     c.drawLine(Offset(0, y), Offset(kWidth, y), line..color = th.fog.withValues(alpha: 0.08));
   }
   // light pooling near the wall, then a soft vignette toward the edges
+  final wallY = wallYFor(h);
   c.drawOval(
-    Rect.fromCenter(center: Offset(kWidth / 2, kWallY - 40), width: 360, height: 180),
-    Paint()..shader = Gradient.radial(Offset(kWidth / 2, kWallY - 40), 180, [const Color(0x18FFFFFF), const Color(0x00FFFFFF)]),
+    Rect.fromCenter(center: Offset(kWidth / 2, wallY - 40), width: 360, height: 180),
+    Paint()..shader = Gradient.radial(Offset(kWidth / 2, wallY - 40), 180, [const Color(0x18FFFFFF), const Color(0x00FFFFFF)]),
   );
   c.drawRect(
     Rect.fromLTWH(0, hz, kWidth, h - hz),
@@ -298,7 +299,7 @@ void drawWeather(Canvas c, String kind, double t, double h, double hz, int seedB
 }
 
 
-void drawZombie(Canvas c, Zombie z, double scale, double t) {
+void drawZombie(Canvas c, Zombie z, double scale, double t, {required double wallY}) {
   c.save();
   c.translate(z.x, z.y);
   c.scale(scale);
@@ -322,7 +323,7 @@ void drawZombie(Canvas c, Zombie z, double scale, double t) {
   );
 
   // press toward the wall when attacking it
-  if (z.y > kWallY - z.r * 2) {
+  if (z.y > wallY - z.r * 2) {
     c.translate(0, -math.max(0.0, 0.22 - z.attackT) * 16);
   }
 
@@ -590,14 +591,14 @@ void drawSoldier(Canvas c, double x, double y, Profile profile, double t, {bool 
 }
 
 // ---------- wall ----------
-void drawWall(Canvas c, int tier, double hpFrac, double width, double h) {
+void drawWall(Canvas c, int tier, double hpFrac, double width, double h, {required double wallY}) {
   final wt = wallForTier(tier);
   final x0 = 0.0;
-  final y = kWallY - h;
+  final y = wallY - h;
   final rect = Rect.fromLTWH(x0, y, width, h);
   c.save();
   // contact shadow so the wall stands off the ground
-  c.drawRect(Rect.fromLTWH(0, kWallY - 4, width, 22), _fill(const Color(0x77000000)));
+  c.drawRect(Rect.fromLTWH(0, wallY - 4, width, 22), _fill(const Color(0x77000000)));
   switch (wt.style) {
     case 0: // fence
       for (var i = 0; i < 10; i++) {
@@ -691,9 +692,9 @@ void drawWall(Canvas c, int tier, double hpFrac, double width, double h) {
 }
 
 // ---------- turrets ----------
-void drawTurret(Canvas c, double x, double t) {
+void drawTurret(Canvas c, double x, double t, {required double wallY}) {
   c.save();
-  c.translate(x, kWallY);
+  c.translate(x, wallY);
   c.drawRect(const Rect.fromLTWH(-8, -16, 16, 16), _fill(const Color(0xFF495057)));
   c.drawCircle(Offset.zero, 8, _fill(const Color(0xFF6C757D)));
   c.save();

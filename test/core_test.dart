@@ -82,6 +82,38 @@ void main() {
     });
   });
 
+  group('viewport geometry', () {
+    test('the base 16:9 layout is unchanged', () {
+      expect(wallYFor(720), 560);
+      expect(playerYFor(720), 678);
+      expect(horizonY(720), 250);
+    });
+
+    test('the zombie lane is the same length on every aspect ratio', () {
+      for (final h in [720.0, 780.0, 889.0, 1000.0, 1200.0]) {
+        expect(wallYFor(h) - horizonY(h), 310, reason: 'height $h');
+        expect(playerYFor(h) - wallYFor(h), 118, reason: 'height $h');
+      }
+    });
+
+    test('a tall viewport maps the same zombie relative progress', () {
+      // Halfway between horizon and wall must stay halfway.
+      for (final h in [720.0, 889.0]) {
+        final hz = horizonY(h);
+        final wall = wallYFor(h);
+        final mid = (hz + wall) / 2;
+        expect(perspective(mid, hz, wall), closeTo(0.81, 1e-9));
+        expect(perspective(wall, hz, wall), 1.0);
+      }
+    });
+
+    test('a degenerate viewport does not produce NaN', () {
+      // Cover displays can make the horizon reach past the wall.
+      final p = perspective(100, horizonY(1200), wallYFor(600));
+      expect(p.isNaN, isFalse);
+    });
+  });
+
   test('compact formats big numbers', () {
     expect(compact(950), '950');
     expect(compact(1500), '1.5K');

@@ -733,7 +733,7 @@ class _BossPortraitPainter extends CustomPainter {
       cloth: discovered ? design.cloth : const Color(0xFF22222E),
       acc: discovered ? design.acc : 'none',
     );
-    drawZombie(canvas, zombie, 0.85, 0);
+    drawZombie(canvas, zombie, 0.85, 0, wallY: size.height * 3);
   }
 
   @override

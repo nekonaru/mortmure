@@ -185,6 +185,9 @@ class _BattleScreenState extends State<BattleScreen> with SingleTickerProviderSt
         final h = vp.gameHeight;
         _battle ??= Battle(spec: levelSpec(widget.level), profile: widget.profile, height: h)
           ..onSound = (n) { Sound.i.play(n); if (n == 'boss') Sound.i.music('boss'); };
+        // Split screen or a foldable changing size mid-run must not desync
+        // the wall and horizon from the drawn background.
+        _battle!.resize(h);
         final top = (box.maxHeight - h * s) / 2;
         return Stack(
           children: [
@@ -497,11 +500,11 @@ class _BattlePainter extends CustomPainter {
       ..addAll(b.zombies)
       ..sort((a, c) => a.y.compareTo(c.y));
     for (final z in zs) {
-      final p = perspective(z.y, b.hz);
+      final p = perspective(z.y, b.hz, b.wallY);
       final vis = z.phase ? (0.55 + 0.45 * z.fade) : 1.0;
       canvas.save();
       if (vis < 1) canvas.saveLayer(Rect.fromLTWH(0, 0, kWidth, gameH), Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: vis));
-      drawZombie(canvas, z, p * (z.isBoss ? 1.0 : 1.3), time);
+      drawZombie(canvas, z, p * (z.isBoss ? 1.0 : 1.3), time, wallY: b.wallY);
       if (vis < 1) canvas.restore();
       canvas.restore();
     }
@@ -509,14 +512,14 @@ class _BattlePainter extends CustomPainter {
 
     // wall
     final hpFrac = (b.wallHp / b.wallMax).clamp(0.0, 1.0);
-    drawWall(canvas, profile.wallTier, hpFrac, kWidth, kWallH);
+    drawWall(canvas, profile.wallTier, hpFrac, kWidth, kWallH, wallY: b.wallY);
 
     // turrets
-    drawTurret(canvas, 60, time);
-    drawTurret(canvas, kWidth - 60, time);
+    drawTurret(canvas, 60, time, wallY: b.wallY);
+    drawTurret(canvas, kWidth - 60, time, wallY: b.wallY);
 
     // player
-    drawSoldier(canvas, b.playerX, kPlayerY, profile, time, dead: b.state == 'lost');
+    drawSoldier(canvas, b.playerX, b.playerY, profile, time, dead: b.state == 'lost');
     drawWeather(canvas, b.weather, time, gameH, b.hz, 100, count: FrameBudgetTracker.weatherCountForLevel(qualityLevel));
 
     // shots

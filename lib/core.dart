@@ -7,15 +7,23 @@ const double kWidth = 400;
 /// Base design height (portrait 16:9). Taller phones get extra sky.
 const double kBaseHeight = 720;
 
-const double kWallY = 560;
 const double kWallH = 54;
-const double kPlayerY = kWallY + 118;
-const double kHorizonGap = 470; // horizon sits this far above the wall
 
-double horizonY(double height) => height - kHorizonGap;
+// Vertical layout is anchored to the bottom edge, so the zombie lane is
+// exactly 310 design units on every aspect ratio instead of shrinking on
+// tall phones. At the base 16:9 height (720) these match the original
+// layout: wall 560, player 678, horizon 250.
+const double kWallBottomGap = 160;
+const double kPlayerBottomGap = 42;
+const double kHorizonFromBottom = 470;
 
-double perspective(double y, double hz) {
-  final t = ((y - hz) / (kWallY - hz)).clamp(0.0, 1.0);
+double wallYFor(double height) => height - kWallBottomGap;
+double playerYFor(double height) => height - kPlayerBottomGap;
+double horizonY(double height) => height - kHorizonFromBottom;
+
+double perspective(double y, double hz, double wallY) {
+  final span = wallY - hz;
+  final t = span <= 0 ? 1.0 : ((y - hz) / span).clamp(0.0, 1.0);
   return 0.62 + 0.38 * t;
 }
 
