@@ -112,6 +112,20 @@ void main() {
     expect(tracker.level, FrameBudgetTracker.kFull);
   });
 
+  test('quality recovers on a normal 60 Hz device', () {
+    // Before the vsync-relative thresholds, a demoted tracker could never
+    // promote on a 60 Hz panel (16.7 ms frames vs a 12.5 ms threshold).
+    final tracker = FrameBudgetTracker();
+    for (var i = 0; i < 160; i++) {
+      tracker.add(0.030);
+    }
+    expect(tracker.level, FrameBudgetTracker.kMinimum);
+    for (var i = 0; i < 600; i++) {
+      tracker.add(1 / 60);
+    }
+    expect(tracker.level, FrameBudgetTracker.kFull);
+  });
+
   test('particle bursts respect quality scale and the hard cap', () {
     final fx = FxSystem()..quality = 0.35;
     fx.burst(0, 0, const Color(0xFFFF0000), n: 100);

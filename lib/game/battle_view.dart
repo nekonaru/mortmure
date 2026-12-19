@@ -624,9 +624,11 @@ class _BattlePainter extends CustomPainter {
       final vis = z.phase ? (0.55 + 0.45 * z.fade) : 1.0;
       canvas.save();
       if (vis < 1) {
+        // Bound the layer to the zombie instead of the whole screen:
+        // a full-screen saveLayer per phasing zombie is GPU murder.
         canvas.saveLayer(
-          Rect.fromLTWH(0, 0, kWidth, gameH),
-          Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: vis),
+          Rect.fromCenter(center: Offset(z.x, z.y - z.r * 1.5), width: z.r * 8, height: z.r * 8),
+          _cfg(const Color(0xFFFFFFFF).withValues(alpha: vis)),
         );
       }
       drawZombie(canvas, z, p * (z.isBoss ? 1.0 : 1.3), time, wallY: b.wallY);

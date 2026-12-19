@@ -515,7 +515,8 @@ class Battle {
   Zombie? _nearestZombie(double x, {double fromY = 0}) {
     Zombie? best;
     var bd = 1e9;
-    for (final z in zombies.toList()) {
+    for (var zi = zombies.length - 1; zi >= 0; zi--) {
+      final z = zombies[zi];
       if (z.isDead) continue;
       final d = (z.x - x).abs() + (z.y - fromY).abs() * 0.1;
       if (d < bd) {
@@ -567,7 +568,8 @@ class Battle {
       case 'nuke':
         c = const Color(0xFFFF4D6D);
         nuked = true;
-        for (final z in zombies.toList()) {
+        for (var zi = zombies.length - 1; zi >= 0; zi--) {
+          final z = zombies[zi];
           if (!z.isBoss) z.hp -= z.maxHp * 1.5;
         }
         fx.pop(kWidth / 2, wallY - 120, 'NUKE!', c, size: 22);
@@ -578,7 +580,8 @@ class Battle {
         fx.pop(g.x + g.w / 2, g.y, 'COINS x2', c, size: 16);
       default:
         c = const Color(0xFF4CC9F0);
-        for (final z in zombies.toList()) {
+        for (var zi = zombies.length - 1; zi >= 0; zi--) {
+          final z = zombies[zi];
           z.slow = math.max(z.slow, 4);
         }
         fx.pop(g.x + g.w / 2, g.y, 'FREEZE', c, size: 16);
@@ -621,7 +624,8 @@ class Battle {
       }
 
       // gate hit
-      for (final g in gates.toList()) {
+      for (var gi = gates.length - 1; gi >= 0; gi--) {
+        final g = gates[gi];
         if (s.x >= g.x && s.x <= g.x + g.w && s.y >= g.y && s.y <= g.y + g.h) {
           g.hp -= s.dmg;
           fx.burst(s.x, s.y, const Color(0xFFBDE0FE), n: 3, speed: 60, size: 2);
@@ -634,7 +638,8 @@ class Battle {
       if (s.dead) continue;
 
       // zombie hit
-      for (final z in zombies.toList()) {
+      for (var zi = zombies.length - 1; zi >= 0; zi--) {
+        final z = zombies[zi];
         if (z.isDead || s.hit.contains(z)) continue;
         final zy = z.y - z.r * 0.9;
         final dx = s.x - z.x, dy = s.y - zy;
@@ -664,7 +669,8 @@ class Battle {
   void _wells(double dt) {
     for (final w in wells) {
       w.age += dt;
-      for (final z in zombies.toList()) {
+      for (var zi = zombies.length - 1; zi >= 0; zi--) {
+        final z = zombies[zi];
         if (z.isDead) continue;
         final dx = w.x - z.x, dy = w.y - z.y;
         final d = math.sqrt(dx * dx + dy * dy);
@@ -681,7 +687,8 @@ class Battle {
   void _chain(Zombie from, double dmg, Color color) {
     Zombie? best;
     var bd = 95.0;
-    for (final z in zombies.toList()) {
+    for (var zi = zombies.length - 1; zi >= 0; zi--) {
+      final z = zombies[zi];
       if (z.isDead || z == from) continue;
       final d = (z.x - from.x).abs() + (z.y - from.y).abs();
       if (d < bd) {
@@ -697,7 +704,8 @@ class Battle {
 
   void _explode(double x, double y, double radius, double dmg, Color color) {
     fx.burst(x, y, color, n: 14, speed: 180, size: 4);
-    for (final z in zombies.toList()) {
+    for (var zi = zombies.length - 1; zi >= 0; zi--) {
+      final z = zombies[zi];
       if (z.isDead) continue;
       final d = math.sqrt((z.x - x) * (z.x - x) + (z.y - y) * (z.y - y));
       if (d < radius + z.r) {
@@ -807,7 +815,8 @@ class Battle {
   // ---------- zombies ----------
   void _zombies(double dt) {
     final hz0 = hz;
-    for (final z in zombies.toList()) {
+    for (var zi = zombies.length - 1; zi >= 0; zi--) {
+      final z = zombies[zi];
       if (z.hitFlash > 0) z.hitFlash -= dt;
       if (z.slow > 0) z.slow -= dt;
       if (z.shellT > 0) z.shellT -= dt;
@@ -985,7 +994,8 @@ class Battle {
     wallHp = wallMax * 0.5;
     state = 'play';
     stateT = 0;
-    for (final z in zombies.toList()) {
+    for (var zi = zombies.length - 1; zi >= 0; zi--) {
+      final z = zombies[zi];
       z.y = math.max(hz + 20, z.y - 120);
     }
     fx.pop(

@@ -257,6 +257,12 @@ class FrameBudgetTracker {
   int level = kFull;
   int _samples = 0;
   int _sinceChange = 0;
+  // Fastest frame of the recent window approximates the display refresh,
+  // so thresholds work on 60 Hz, 90 Hz and 120 Hz panels alike.
+  double _windowMinMs = 16.7;
+  int _windowSamples = 0;
+
+  static const int _windowLength = 240;
 
   /// Particle count scale for [level].
   static double particleScaleForLevel(int level) => switch (level) {
@@ -279,19 +285,32 @@ class FrameBudgetTracker {
         _ => 3,
       };
 
+  /// Estimated vsync interval: the fastest recent frame, capped at a
+  /// 60 Hz frame so an overloaded device still counts as slow.
+  double get vsyncMs => _windowMinMs.clamp(6.0, 16.7);
+
   /// Feeds one frame duration in seconds. Returns the current level.
   int add(double dtSeconds) {
     final ms = dtSeconds * 1000;
     // Ignore absurd spikes (app switch, breakpoint) so they cannot
     // permanently demote a healthy device.
-    if (ms > 0 && ms < 250) emaMs = emaMs * 0.92 + ms * 0.08;
+    if (ms > 0 && ms < 100) {
+      emaMs = emaMs * 0.92 + ms * 0.08;
+      _windowMinMs = math.min(_windowMinMs, ms);
+      _windowSamples++;
+      if (_windowSamples >= _windowLength) {
+        _windowMinMs = emaMs;
+        _windowSamples = 0;
+      }
+    }
     _samples++;
     _sinceChange++;
     if (_samples >= 40 && _sinceChange >= 40) {
-      if (emaMs > 21 && level < kMinimum) {
+      final vsync = vsyncMs;
+      if (emaMs > vsync * 1.35 && level < kMinimum) {
         level++;
         _sinceChange = 0;
-      } else if (emaMs < 12.5 && level > kFull) {
+      } else if (emaMs < vsync * 1.15 && level > kFull) {
         level--;
         _sinceChange = 0;
       }
@@ -304,5 +323,7 @@ class FrameBudgetTracker {
     level = kFull;
     _samples = 0;
     _sinceChange = 0;
+    _windowMinMs = 16.7;
+    _windowSamples = 0;
   }
 }
