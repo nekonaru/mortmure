@@ -54,7 +54,10 @@ class Hash {
   static double unit(int seed) => mix(seed) / 0x80000000;
 }
 
-final math.Random _rnd = math.Random();
+math.Random _rnd = math.Random();
+
+/// Re-seeds the shared RNG. Tests use it to make battles reproducible.
+void seedRandom(int seed) => _rnd = math.Random(seed);
 
 double rand(double a, double b) => a + _rnd.nextDouble() * (b - a);
 

@@ -1,15 +1,19 @@
 // Headless battle simulation tests.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mortmure/core.dart';
 import 'package:mortmure/data/levels.dart';
 import 'package:mortmure/game/battle.dart';
 import 'package:mortmure/meta/profile.dart';
 
 void main() {
-  Battle makeBattle(int level, {int weaponTrack = 200, int wallTrack = 200}) {
+  // Battles use the shared RNG: seed it so every test is reproducible.
+  setUp(() => seedRandom(1234));
+
+  Battle makeBattle(int level, {int weaponTrack = 200, int wallTrack = 200, int turretTrack = 200}) {
     final p = Profile()
       ..weaponTrack = weaponTrack
       ..wallTrack = wallTrack
-      ..turretTrack = 200;
+      ..turretTrack = turretTrack;
     return Battle(spec: levelSpec(level), profile: p, height: 720);
   }
 
@@ -34,7 +38,7 @@ void main() {
   });
 
   test('a bare player eventually loses on a high level', () {
-    final b = makeBattle(60, weaponTrack: 0, wallTrack: 0);
+    final b = makeBattle(60, weaponTrack: 0, wallTrack: 0, turretTrack: 0);
     var steps = 0;
     while (b.state == 'play' && steps < 60 * 200) {
       b.update(1 / 60);
@@ -94,7 +98,7 @@ void main() {
   });
 
   test('revive brings a lost battle back', () {
-    final b = makeBattle(60, weaponTrack: 0, wallTrack: 0);
+    final b = makeBattle(60, weaponTrack: 0, wallTrack: 0, turretTrack: 0);
     var steps = 0;
     while (b.state == 'play' && steps < 60 * 200) {
       b.update(1 / 60);
