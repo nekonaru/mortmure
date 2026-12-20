@@ -173,6 +173,53 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  test('achievements track stats and pay out once', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Profile();
+    await p.load();
+    expect(p.achievementClaimable(0), isFalse); // no win yet
+    p.wins = 1;
+    expect(p.achievementClaimable(0), isTrue);
+    expect(p.claimAchievement(0), isTrue);
+    expect(p.coins, 50);
+    expect(p.claimAchievement(0), isFalse); // only once
+    expect(p.coins, 50);
+    final again = Profile();
+    await again.load();
+    expect(again.achievementClaimed(0), isTrue);
+  });
+
+  test('achievement stats map to the right counters', () {
+    final p = Profile()
+      ..totalKills = 120
+      ..wins = 3
+      ..bestLevel = 30;
+    expect(p.statValue('kills'), 120);
+    expect(p.statValue('wins'), 3);
+    expect(p.statValue('level'), 30);
+    expect(p.statValue('unknown'), 0);
+    // 30 best level means bosses 1 and 2 are defeated (finales 10 and 20).
+    expect(p.statValue('bosses'), 2);
+  });
+
+  testWidgets('achievements sheet claims a reward', (tester) async {
+    final p = Profile()
+      ..introSeen = true
+      ..wins = 1;
+    await tester.pumpWidget(MortmureApp(profile: p));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.emoji_events));
+    await tester.pumpAndSettle();
+    expect(find.text('ACHIEVEMENTS'), findsOneWidget);
+    expect(find.text('FIRST BLOOD'), findsOneWidget);
+    await tester.tap(find.text('CLAIM'));
+    await tester.pumpAndSettle();
+    expect(p.coins, 50);
+    expect(find.text('DONE'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   test('coins are settled once even after a revive', () {
     final s = CoinSettlement();
     expect(s.due(120), 120); // defeat pays the run so far

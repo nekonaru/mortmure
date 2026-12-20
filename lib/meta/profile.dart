@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/achievements.dart';
 import '../data/levels.dart';
 import '../data/world.dart';
 import '../data/zombies.dart';
@@ -39,6 +40,7 @@ class Profile extends ChangeNotifier {
   bool introSeen = false;
   int totalKills = 0;
   int wins = 0;
+  List<int> achievementsClaimed = [];
 
   SharedPreferences? _prefs;
 
@@ -53,6 +55,38 @@ class Profile extends ChangeNotifier {
   int get bossesDiscovered => List<int>.generate(kBosses.length, (i) => i).where(bossDiscovered).length;
   int get bossesDefeated => List<int>.generate(kBosses.length, (i) => i).where(bossDefeated).length;
   Skin get skinData => kSkins[skin.clamp(0, kSkins.length - 1)];
+
+  // ---------- achievements ----------
+  /// Current value of the stat an achievement counts.
+  int statValue(String stat) => switch (stat) {
+        'kills' => totalKills,
+        'wins' => wins,
+        'level' => bestLevel,
+        'bosses' => bossesDefeated,
+        _ => 0,
+      };
+
+  bool achievementDone(int index) =>
+      statValue(kAchievements[index].stat) >= kAchievements[index].target;
+
+  bool achievementClaimed(int index) => achievementsClaimed.contains(index);
+
+  bool achievementClaimable(int index) => achievementDone(index) && !achievementClaimed(index);
+
+  /// Claims an achievement once. Returns false when it is not ready.
+  bool claimAchievement(int index) {
+    if (index < 0 || index >= kAchievements.length) return false;
+    if (!achievementClaimable(index)) return false;
+    final a = kAchievements[index];
+    achievementsClaimed.add(index);
+    coins += a.coins;
+    gems += a.gems;
+    save();
+    notifyListeners();
+    return true;
+  }
+
+  int get achievementsClaimedCount => achievementsClaimed.length;
 
   int trackLevel(Track t) => switch (t) {
         Track.weapon => weaponTrack,
@@ -300,6 +334,7 @@ class Profile extends ChangeNotifier {
         'introSeen': introSeen,
         'totalKills': totalKills,
         'wins': wins,
+        'achievementsClaimed': achievementsClaimed,
       };
 
   void applyJson(Map<String, Object?> j) {
@@ -332,6 +367,10 @@ class Profile extends ChangeNotifier {
     final nIntroSeen = j['introSeen'] as bool? ?? false;
     final nTotalKills = nonNegative(j['totalKills']);
     final nWins = nonNegative(j['wins']);
+    final nAchievements = ((j['achievementsClaimed'] as List?) ?? [])
+        .map((e) => (e as num).toInt().clamp(0, kAchievements.length - 1).toInt())
+        .toSet()
+        .toList();
     if (nSkin >= kSkins.length || !nOwnedSkins.contains(nSkin)) nSkin = nOwnedSkins.first;
 
     // Commit only after every field parsed successfully.
@@ -360,6 +399,7 @@ class Profile extends ChangeNotifier {
     introSeen = nIntroSeen;
     totalKills = nTotalKills;
     wins = nWins;
+    achievementsClaimed = nAchievements;
   }
 
   Future<void> load() async {
@@ -406,6 +446,7 @@ class Profile extends ChangeNotifier {
     introSeen = false;
     totalKills = 0;
     wins = 0;
+    achievementsClaimed = [];
     await _prefs?.remove(_key);
     notifyListeners();
   }

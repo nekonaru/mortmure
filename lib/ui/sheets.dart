@@ -8,6 +8,7 @@ import '../data/levels.dart';
 import '../data/weapons.dart';
 import '../data/world.dart';
 import '../audio/sound.dart';
+import '../data/achievements.dart';
 import '../data/zombies.dart';
 import '../game/art.dart';
 import '../game/battle.dart';
@@ -47,6 +48,10 @@ void showLore(BuildContext context, Profile p) {
 
 void showBossCollection(BuildContext context, Profile p) {
   _show(context, (_) => _BossCollectionSheet(p: p));
+}
+
+void showAchievements(BuildContext context, Profile p) {
+  _show(context, (_) => _AchievementsSheet(p: p));
 }
 
 void _show(BuildContext context, Widget Function(BuildContext) builder) {
@@ -580,6 +585,111 @@ class _SkinsSheet extends StatelessWidget {
   }
 }
 
+// ---------- achievements ----------
+class _AchievementsSheet extends StatelessWidget {
+  const _AchievementsSheet({required this.p});
+  final Profile p;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: p,
+      builder: (context, _) => _SheetBase(
+        title: 'ACHIEVEMENTS',
+        color: kGold,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${p.achievementsClaimedCount} of ${kAchievements.length} claimed',
+              style: const TextStyle(color: Colors.white54, fontWeight: FontWeight.w800, fontSize: 11),
+            ),
+            const SizedBox(height: 10),
+            for (var i = 0; i < kAchievements.length; i++) _row(i),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(int i) {
+    final a = kAchievements[i];
+    final value = p.statValue(a.stat).clamp(0, a.target);
+    final claimed = p.achievementClaimed(i);
+    final claimable = p.achievementClaimable(i);
+    final color = claimed ? kGreen : (claimable ? kGold : Colors.white38);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: kPanel2.withValues(alpha: claimed ? 0.55 : 1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: claimed ? kGreen.withValues(alpha: 0.5) : (claimable ? kGold : Colors.white12)),
+      ),
+      child: Row(
+        children: [
+          Icon(claimed ? Icons.verified : Icons.emoji_events, color: color, size: 22),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(a.name, style: TextStyle(color: claimed ? Colors.white70 : Colors.white, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 0.4)),
+                const SizedBox(height: 1),
+                Text(a.desc, style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                const SizedBox(height: 5),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(3),
+                  child: LinearProgressIndicator(
+                    value: a.target == 0 ? 1 : value / a.target,
+                    minHeight: 5,
+                    backgroundColor: const Color(0x55222233),
+                    valueColor: AlwaysStoppedAnimation(color == Colors.white38 ? const Color(0xFF9D4EDD) : color),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text('$value / ${a.target}', style: const TextStyle(color: Colors.white38, fontSize: 9, fontWeight: FontWeight.w700)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (claimed)
+            const Text('DONE', style: TextStyle(color: kGreen, fontWeight: FontWeight.w900, fontSize: 10))
+          else if (claimable)
+            SizedBox(
+              width: 92,
+              child: ChunkyButton(
+                label: 'CLAIM',
+                color: kGold,
+                height: 34,
+                fontSize: 11,
+                onTap: () {
+                  if (p.claimAchievement(i)) Sound.i.play('coin');
+                },
+              ),
+            )
+          else
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (a.coins > 0)
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.monetization_on, size: 12, color: kGold),
+                    Text(' ${a.coins}', style: const TextStyle(color: kGold, fontWeight: FontWeight.w900, fontSize: 10)),
+                  ]),
+                if (a.gems > 0)
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.diamond, size: 12, color: kGem),
+                    Text(' ${a.gems}', style: const TextStyle(color: kGem, fontWeight: FontWeight.w900, fontSize: 10)),
+                  ]),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 // ---------- boss collection ----------
 class _BossCollectionSheet extends StatelessWidget {
   const _BossCollectionSheet({required this.p});
@@ -946,7 +1056,7 @@ class _SettingsSheet extends StatelessWidget {
             GestureDetector(
               // Developer shortcuts must not exist in a release build.
               onLongPress: kDebugMode ? () => _adminPanel(context) : null,
-              child: const Text('MORTMURE v1.5.2', style: TextStyle(color: Colors.white38, fontSize: 10)),
+              child: const Text('MORTMURE v1.5.3', style: TextStyle(color: Colors.white38, fontSize: 10)),
             ),
             const SizedBox(height: 2),
             const Text('Hold the line. Feed the wall.', style: TextStyle(color: Colors.white24, fontSize: 9)),

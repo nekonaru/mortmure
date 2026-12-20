@@ -184,6 +184,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           const SizedBox(width: 6),
           CurrencyChip(icon: Icons.diamond, value: p.gems, color: kGem),
           const SizedBox(width: 6),
+          _roundBtn(Icons.emoji_events, () => showAchievements(context, p), label: 'Achievements'),
+          const SizedBox(width: 6),
           _roundBtn(Icons.settings, () => showSettings(context, p), label: 'Settings'),
         ],
       ),
