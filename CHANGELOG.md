@@ -1,3 +1,11 @@
+## v1.5.2
+
+The wheel animation now runs on the frame clock.
+
+### Improvements
+
+- **Proper wheel animation.** The lucky wheel spins with an AnimationController instead of a hand-rolled 16 ms timer loop, so it follows the display refresh, pauses with the sheet, and cannot outlive the widget. The wheel face also stops repainting while it rotates (rotation is a transform).
+
 ## v1.5.1
 
 Offline coins no longer depend on a cold start.

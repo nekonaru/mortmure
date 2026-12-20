@@ -1,3 +1,11 @@
+## v1.5.2
+
+Animasi roda kini berjalan di jam frame.
+
+### Peningkatan
+
+- **Animasi roda yang benar.** Roda keberuntungan berputar dengan AnimationController, bukan loop timer 16 ms buatan sendiri, jadi mengikuti refresh layar, ikut pause bersama sheet, dan tidak mungkin hidup melebihi widget-nya. Muka roda juga berhenti repaint saat berputar (rotasi hanya transform).
+
 ## v1.5.1
 
 Koin offline tidak lagi bergantung pada cold start.
