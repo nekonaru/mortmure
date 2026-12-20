@@ -1,3 +1,12 @@
+## v1.5.4
+
+Achievements now count every kill, and the trophy tells you when something is waiting.
+
+### Improvements
+
+- **Trophy badge.** A red dot on the trophy button appears while an achievement is ready to claim, and disappears once it is claimed.
+- **All kills count.** Zombies killed in a lost run were never added to your lifetime kills, so kill achievements only moved on wins. They count now.
+
 ## v1.5.3
 
 Eight achievements give your long-run stats something to pay out.

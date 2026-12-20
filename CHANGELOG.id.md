@@ -1,3 +1,12 @@
+## v1.5.4
+
+Pencapaian kini menghitung semua kill, dan piala memberi tahu saat ada yang menunggu.
+
+### Peningkatan
+
+- **Badge piala.** Titik merah di tombol piala muncul selama ada pencapaian yang siap diklaim, dan hilang setelah diklaim.
+- **Semua kill dihitung.** Zombie yang mati di run yang kalah tidak pernah masuk ke total kill, jadi pencapaian kill hanya maju dari kemenangan. Sekarang semuanya dihitung.
+
 ## v1.5.3
 
 Delapan pencapaian membuat statistik jangka panjangmu punya hadiah.
