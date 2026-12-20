@@ -233,7 +233,8 @@ class Battle {
   void _buildPlan() {
     plan = spec.spawnTimes;
     if (spec.boss) {
-      bossAt = plan.length * 0.6;
+      // Seconds, from the spawn schedule, not a zombie count.
+      bossAt = plan.isEmpty ? 0 : plan.last * 0.6;
     }
   }
 
@@ -241,7 +242,7 @@ class Battle {
   int get totalZombies => plan.length + (spec.boss ? 1 : 0) + hordeSize;
   double get progress =>
       (totalSpawned / math.max(1, totalZombies)).clamp(0.0, 1.0);
-  bool get done => nextSpawn >= plan.length && zombies.isEmpty;
+  bool get done => nextSpawn >= plan.length && zombies.isEmpty && (!spec.boss || bossSpawned);
 
   /// A quiet comeback help after a lost try: more damage on the next attempt.
   double get retryBoost =>

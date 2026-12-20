@@ -43,6 +43,16 @@ void main() {
     expect(b.state, 'lost');
   });
 
+  test('a boss level is not done before the boss spawns', () {
+    final b = makeBattle(10);
+    // Simulate every normal zombie spawned and cleared.
+    b.nextSpawn = b.plan.length;
+    b.zombies.clear();
+    expect(b.done, isFalse); // the boss is still pending
+    b.bossSpawned = true;
+    expect(b.done, isTrue);
+  });
+
   test('critical hits double the damage and armor caps at 80%', () {
     expect(Battle.effectiveDamage(10, 0, crit: false), 10);
     expect(Battle.effectiveDamage(10, 0, crit: true), 20);
