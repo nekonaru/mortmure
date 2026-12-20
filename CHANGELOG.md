@@ -1,3 +1,11 @@
+## v1.5.1
+
+Offline coins no longer depend on a cold start.
+
+### Bug fixes
+
+- **Offline reward on resume.** The welcome back check ran only when the map first opened, so resuming the app after hours in the background paid nothing. It now re-checks on resume (the pause handler already stamps the time), with a lifecycle test.
+
 ## v1.5.0
 
 The rest of the audit backlog, closed.

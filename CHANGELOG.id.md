@@ -1,3 +1,11 @@
+## v1.5.1
+
+Koin offline tidak lagi bergantung pada cold start.
+
+### Perbaikan bug
+
+- **Hadiah offline saat resume.** Pengecekan selamat datang kembali hanya jalan saat peta pertama dibuka, jadi resume setelah berjam-jam di background tidak membayar apa pun. Sekarang dicek ulang saat resume (handler pause sudah mencatat waktunya), dengan test lifecycle.
+
 ## v1.5.0
 
 Sisa backlog audit, ditutup.
