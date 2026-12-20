@@ -1,3 +1,15 @@
+## v1.4.3
+
+A corrupt save can no longer half-overwrite itself.
+
+### Bug fixes
+
+- **Atomic save loading.** Fields were applied one by one, so a save that failed midway kept a partial state that the next save wrote back over the original. Everything now parses first and commits only when all of it is valid, with a regression test.
+
+### Improvements
+
+- **Schema version.** Saves now record a schema version, so future changes can migrate old saves instead of guessing.
+
 ## v1.4.2
 
 A boss level can no longer end before the boss shows up.

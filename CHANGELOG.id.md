@@ -1,3 +1,15 @@
+## v1.4.3
+
+Save yang korup tidak bisa lagi menimpa dirinya setengah-setengah.
+
+### Perbaikan bug
+
+- **Pemuatan save atomik.** Field diterapkan satu per satu, jadi save yang gagal di tengah menyisakan state parsial yang kemudian ditulis balik menimpa aslinya. Sekarang semuanya diparse dulu dan baru diterapkan bila valid semua, dengan regression test.
+
+### Peningkatan
+
+- **Versi skema.** Save kini mencatat versi skema, jadi perubahan berikutnya bisa migrasi save lama alih-alih menebak.
+
 ## v1.4.2
 
 Level boss tidak bisa lagi berakhir sebelum boss muncul.
