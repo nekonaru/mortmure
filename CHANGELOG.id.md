@@ -1,3 +1,11 @@
+## v1.4.1
+
+Meninggalkan aplikasi kini menjeda pertarungan.
+
+### Peningkatan
+
+- **Auto pause saat background.** Berpindah dari game menjeda battle, jadi kembali tidak pernah melemparmu ke pertarungan yang masih berjalan. Ada test lifecycle untuk ini.
+
 ## v1.4.0
 
 Pass audit penuh: ekonomi adil, satu tata letak untuk semua layar, turret membidik dan frame lebih ringan.

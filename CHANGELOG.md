@@ -1,3 +1,11 @@
+## v1.4.1
+
+Leaving the app now pauses the fight.
+
+### Improvements
+
+- **Auto pause on background.** Switching away from the game pauses the battle, so coming back never drops you into a live fight blind. A lifecycle test covers it.
+
 ## v1.4.0
 
 The full audit pass: fair economy, one layout for every screen, aimed turrets and a lighter frame.
