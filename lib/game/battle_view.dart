@@ -145,7 +145,7 @@ class _BattleScreenState extends State<BattleScreen>
           // One retry step per attempt, not one per defeat after a revive.
           if (!_lostThisAttempt) {
             _lostThisAttempt = true;
-            widget.profile.loseLevel();
+            widget.profile.loseLevel(kills: battle.kills);
           }
           if (widget.profile.haptics) HapticFeedback.heavyImpact();
         }

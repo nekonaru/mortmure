@@ -184,7 +184,27 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           const SizedBox(width: 6),
           CurrencyChip(icon: Icons.diamond, value: p.gems, color: kGem),
           const SizedBox(width: 6),
-          _roundBtn(Icons.emoji_events, () => showAchievements(context, p), label: 'Achievements'),
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              _roundBtn(Icons.emoji_events, () => showAchievements(context, p), label: 'Achievements'),
+              if (p.hasClaimableAchievements)
+                Positioned(
+                  right: -2,
+                  top: -2,
+                  child: Container(
+                    key: const ValueKey('achievementBadge'),
+                    width: 11,
+                    height: 11,
+                    decoration: BoxDecoration(
+                      color: kRed,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: kBg, width: 1.5),
+                    ),
+                  ),
+                ),
+            ],
+          ),
           const SizedBox(width: 6),
           _roundBtn(Icons.settings, () => showSettings(context, p), label: 'Settings'),
         ],

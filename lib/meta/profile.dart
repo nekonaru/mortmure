@@ -88,6 +88,15 @@ class Profile extends ChangeNotifier {
 
   int get achievementsClaimedCount => achievementsClaimed.length;
 
+  /// True when at least one achievement is done but not yet claimed,
+  /// so the map can show a badge on the trophy.
+  bool get hasClaimableAchievements {
+    for (var i = 0; i < kAchievements.length; i++) {
+      if (achievementClaimable(i)) return true;
+    }
+    return false;
+  }
+
   int trackLevel(Track t) => switch (t) {
         Track.weapon => weaponTrack,
         Track.wall => wallTrack,
@@ -187,8 +196,11 @@ class Profile extends ChangeNotifier {
     notifyListeners();
   }
 
-  void loseLevel() {
+  void loseLevel({int kills = 0}) {
     retry++;
+    // Zombies killed in a lost run still count toward lifetime stats
+    // and achievements.
+    totalKills += kills;
     save();
     notifyListeners();
   }

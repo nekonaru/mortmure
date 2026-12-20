@@ -202,6 +202,24 @@ void main() {
     expect(p.statValue('bosses'), 2);
   });
 
+  testWidgets('the trophy shows a badge only when something is claimable', (tester) async {
+    const badge = ValueKey('achievementBadge');
+    final p = Profile()..introSeen = true;
+    await tester.pumpWidget(MortmureApp(profile: p));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.byKey(badge), findsNothing);
+    // Winning a level makes FIRST BLOOD claimable.
+    p.winLevel(1, kills: 3);
+    await tester.pumpAndSettle();
+    expect(find.byKey(badge), findsOneWidget);
+    // Claiming it clears the badge.
+    p.claimAchievement(0);
+    await tester.pumpAndSettle();
+    expect(find.byKey(badge), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('achievements sheet claims a reward', (tester) async {
     final p = Profile()
       ..introSeen = true
