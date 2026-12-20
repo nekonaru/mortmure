@@ -86,6 +86,12 @@ void main() {
       expect(p.wallTrack, 0);
     });
 
+    test('yesterday is a calendar date, not 24 hours', () {
+      expect(Profile.yesterdayKey(DateTime(2026, 3, 1)), '2026-2-28');
+      expect(Profile.yesterdayKey(DateTime(2026, 1, 1)), '2025-12-31');
+      expect(Profile.yesterdayKey(DateTime(2026, 12, 20)), '2026-12-19');
+    });
+
     test('winning advances the level', () {
       final p = Profile();
       p.winLevel(3, kills: 10);

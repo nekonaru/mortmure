@@ -334,7 +334,9 @@ class Battle {
   void _spawn(double dt) {
     while (nextSpawn < plan.length && plan[nextSpawn] <= t) {
       final spec0 = spec;
-      final roll = math.Random(nextSpawn * 31 + spec.level).nextDouble();
+      // Hash.unit is deterministic per spawn and allocates nothing,
+      // unlike a fresh Random for every zombie.
+      final roll = Hash.unit(nextSpawn * 31 + spec.level);
       var acc = 0.0;
       var weightSum = spec0.types.fold<int>(0, (s, e) => s + e[1]);
       var target = roll * weightSum;
@@ -348,10 +350,7 @@ class Battle {
       }
       _spawnZombie(
         idx,
-        x:
-            20 +
-            math.Random(nextSpawn + spec.level * 7).nextDouble() *
-                (kWidth - 40),
+        x: 20 + Hash.unit(nextSpawn + spec.level * 7) * (kWidth - 40),
       );
       nextSpawn++;
     }
@@ -537,7 +536,7 @@ class Battle {
     gateT = rand(9, 14);
     if (gates.length >= 2) return;
     const kinds = ['heal', 'coins', 'nuke', 'buff', 'freeze'];
-    final kind = kinds[math.Random().nextInt(kinds.length)];
+    final kind = pickOne(kinds);
     final w = rand(46, 62);
     gates.add(
       Gate(
@@ -738,7 +737,7 @@ class Battle {
     }
     if (z.isBoss) {
       fx.burst(z.x, z.y - z.r, color, n: 3, speed: 80, size: 2);
-      if (math.Random().nextDouble() < 0.25) {
+      if (rand(0, 1) < 0.25) {
         fx.pop(
           z.x + rand(-14, 14),
           z.y - z.r * 1.6,
@@ -796,12 +795,12 @@ class Battle {
         size: 20,
       );
     }
-    if (math.Random().nextDouble() < 0.3) {
+    if (rand(0, 1) < 0.3) {
       const words = ['SPLAT!', 'BAM!', 'POW!', 'CRUNCH!', 'WHAM!', 'BONK!'];
       fx.pop(
         z.x,
         z.y - 30,
-        words[math.Random().nextInt(words.length)],
+        pickOne(words),
         const Color(0xFFFFFFFF),
         size: 12,
       );

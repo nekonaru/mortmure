@@ -179,6 +179,11 @@ class Profile extends ChangeNotifier {
 
   bool get dailyAvailable => dailyLastDay != todayKey();
 
+  /// Yesterday as a calendar date. Unlike subtracting 24 hours, this stays
+  /// correct across daylight saving transitions.
+  static String yesterdayKey(DateTime now) =>
+      todayKey(DateTime(now.year, now.month, now.day - 1));
+
   static const List<Map<String, int>> dailyRewards = [
     {'coins': 1},
     {'coins': 2},
@@ -192,7 +197,7 @@ class Profile extends ChangeNotifier {
   Map<String, int>? claimDaily() {
     if (!dailyAvailable) return null;
     final today = DateTime.now();
-    final yesterday = todayKey(today.subtract(const Duration(days: 1)));
+    final yesterday = yesterdayKey(today);
     if (dailyLastDay != yesterday) dailyStreak = 0;
     final reward = dailyRewards[dailyStreak % 7];
     dailyStreak = (dailyStreak + 1) % 7;
