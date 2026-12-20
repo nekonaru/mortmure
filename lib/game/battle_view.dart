@@ -308,8 +308,17 @@ class _BattleScreenState extends State<BattleScreen>
                     button: true,
                     label: 'Pause',
                     child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
                       onTap: _pauseToggle,
-                      child: _pill('II', const Color(0xFF495057)),
+                      // At least a 48 dp tap target, while the pill itself
+                      // keeps its compact look.
+                      child: Container(
+                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                        alignment: Alignment.center,
+                        // The glyph is decorative: the label above is the
+                        // only thing a screen reader should say.
+                        child: ExcludeSemantics(child: _pill('II', const Color(0xFF495057))),
+                      ),
                     ),
                   ),
                 ],
@@ -358,7 +367,7 @@ class _BattleScreenState extends State<BattleScreen>
                   'SLIDE TO AIM - THE GUN FIRES BY ITSELF',
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.7),
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1,
                   ),

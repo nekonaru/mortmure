@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../data/levels.dart';
 import '../data/weapons.dart';
 import '../data/world.dart';
+import '../audio/sound.dart';
 import '../data/zombies.dart';
 import '../game/art.dart';
 import '../game/battle.dart';
@@ -138,6 +139,7 @@ class _StoreSheet extends StatelessWidget {
                         if (p.gems >= pack.$2) {
                           p.grantGems(-pack.$2);
                           final coins = (Profile.killCoins(p.level) * pack.$3).round();
+                          Sound.i.play('coin');
                           p.grantCoins(coins);
                         } else {
                           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -331,7 +333,7 @@ class _WheelSheetState extends State<_WheelSheet> {
             const SizedBox(height: 6),
             Text(
               free ? 'One free spin every 4 hours.' : 'Next free spin in ${_cooldownText(p)}.',
-              style: const TextStyle(color: Colors.white38, fontSize: 10),
+              style: const TextStyle(color: Colors.white38, fontSize: 11),
             ),
           ],
         ),
@@ -449,7 +451,7 @@ class _DailySheet extends StatelessWidget {
                       ),
                       child: Column(
                         children: [
-                          Text('DAY ${i + 1}', style: const TextStyle(color: Colors.white54, fontWeight: FontWeight.w800, fontSize: 9)),
+                          Text('DAY ${i + 1}', style: const TextStyle(color: Colors.white54, fontWeight: FontWeight.w800, fontSize: 10)),
                           const SizedBox(height: 4),
                           if (Profile.dailyRewards[i].containsKey('coins'))
                             Text(
@@ -478,6 +480,7 @@ class _DailySheet extends StatelessWidget {
                 enabled: available,
                 onTap: () {
                   if (p.claimDaily() != null && context.mounted) {
+                    Sound.i.play('coin');
                     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Daily reward claimed')));
                   }
                 },
@@ -510,7 +513,9 @@ class _SkinsSheet extends StatelessWidget {
               GestureDetector(
                 onTap: () {
                   // A failed purchase used to be a silent no-op; say why.
-                  if (!p.buySkin(i) && context.mounted) {
+                  if (p.buySkin(i)) {
+                    Sound.i.play('buy');
+                  } else if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                       content: Text('Not enough coins or gems'),
                       duration: Duration(milliseconds: 900),
@@ -534,7 +539,7 @@ class _SkinsSheet extends StatelessWidget {
                         child: Icon(Icons.person, color: kSkins[i].trim, size: 30),
                       ),
                       const SizedBox(height: 6),
-                      Text(kSkins[i].name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 9)),
+                      Text(kSkins[i].name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 10)),
                       const SizedBox(height: 3),
                       if (p.ownedSkins.contains(i))
                         Text(p.skin == i ? 'EQUIPPED' : 'TAP TO WEAR', style: const TextStyle(color: kGreen, fontSize: 8, fontWeight: FontWeight.w800))
@@ -657,13 +662,13 @@ class _BossCollectionSheet extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   '$status  -  ${themeForArea(index).name}  -  AREA ${index + 1}',
-                  style: TextStyle(color: statusColor, fontWeight: FontWeight.w800, fontSize: 9, letterSpacing: 0.5),
+                  style: TextStyle(color: statusColor, fontWeight: FontWeight.w800, fontSize: 10, letterSpacing: 0.5),
                 ),
                 const SizedBox(height: 4),
                 if (!discovered)
                   Text(
                     'Clear level $level to reveal this boss.',
-                    style: const TextStyle(color: Colors.white38, fontSize: 10),
+                    style: const TextStyle(color: Colors.white38, fontSize: 11),
                   )
                 else ...[
                   for (final moveId in design.moves) ...[
@@ -683,11 +688,11 @@ class _BossCollectionSheet extends StatelessWidget {
                               children: [
                                 TextSpan(
                                   text: '${bossMoveById(moveId).name}  ',
-                                  style: const TextStyle(color: kGold, fontWeight: FontWeight.w900, fontSize: 10),
+                                  style: const TextStyle(color: kGold, fontWeight: FontWeight.w900, fontSize: 11),
                                 ),
                                 TextSpan(
                                   text: bossMoveById(moveId).tip,
-                                  style: const TextStyle(color: Colors.white54, fontSize: 10),
+                                  style: const TextStyle(color: Colors.white54, fontSize: 11),
                                 ),
                               ],
                             ),

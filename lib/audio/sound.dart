@@ -34,6 +34,16 @@ class Sound {
     _musicOn = profile.music;
     profile.addListener(_onProfileChanged);
     try {
+      // Mix with whatever the player is listening to instead of taking
+      // audio focus and pausing their music.
+      await AudioPlayer.global.setAudioContext(AudioContext(
+        android: const AudioContextAndroid(audioFocus: AndroidAudioFocus.none),
+        iOS: AudioContextIOS(options: const {AVAudioSessionOptions.mixWithOthers}),
+      ));
+    } catch (_) {
+      // Audio must never break the game.
+    }
+    try {
       for (var i = 0; i < 4; i++) {
         final p = AudioPlayer();
         await p.setReleaseMode(ReleaseMode.stop);
@@ -121,8 +131,6 @@ class Sound {
         return _tone(200, 0.08, endFreq: 140, wave: _Wave.noise, vol: 0.35);
       case 'shot_energy':
         return _tone(880, 0.1, endFreq: 1320, wave: _Wave.sine, vol: 0.3);
-      case 'hit':
-        return _tone(240, 0.05, endFreq: 90, wave: _Wave.noise, vol: 0.35);
       case 'splat':
         return _tone(140, 0.16, endFreq: 40, wave: _Wave.noise, vol: 0.6);
       case 'coin':
@@ -191,25 +199,36 @@ class Sound {
 
 const int kAudioRate = 22050;
 
-/// 8 second music loop for [track]. Pure math, so it can run in an isolate.
+/// Music loop for [track]. Pure math, so it can run in an isolate.
+/// The length is a whole number of beats and the tail crossfades into the
+/// head, so looping it does not click.
 Uint8List _musicBytes(String track) {
-  final samples = <double>[];
-  const len = kAudioRate * 8;
   final base = track.split('_').first;
   final themeIdx = int.tryParse(track.split('_').last) ?? 0;
   final battle = base == 'battle' || base == 'boss';
   final boss = base == 'boss';
+  final beatHz = battle ? 2.2 : 1.4;
+  final beats = (8 * beatHz).round();
+  final len = (beats / beatHz * kAudioRate).round();
   final root = (boss ? 49.0 : (battle ? 55.0 : 65.0)) * math.pow(2, themeIdx / 12).toDouble();
+  final samples = List<double>.filled(len, 0);
   for (var i = 0; i < len; i++) {
     final t = i / kAudioRate;
-    final beat = (t * (battle ? 2.2 : 1.4)).floor();
+    final beat = (t * beatHz).floor();
     final arp = (boss ? const [0, 3, 6, 9, 6, 3] : const [0, 3, 7, 10, 7, 3])[beat % 6];
     final freq = root * math.pow(2, arp / 12).toDouble();
-    final env = math.exp(-((t * (battle ? 2.2 : 1.4)) % 1) * 4);
+    final env = math.exp(-((t * beatHz) % 1) * 4);
     final drone = math.sin(2 * math.pi * root * 0.5 * t) * 0.18;
     final pluck = math.sin(2 * math.pi * freq * t) * 0.12 * env;
     final pad = math.sin(2 * math.pi * root * t) * 0.06;
-    samples.add((drone + pluck + pad).clamp(-0.9, 0.9) * 0.5);
+    samples[i] = (drone + pluck + pad).clamp(-0.9, 0.9) * 0.5;
+  }
+  // Crossfade the tail into the head so the loop point is seamless.
+  const xf = kAudioRate ~/ 50; // 20 ms
+  for (var i = 0; i < xf; i++) {
+    final f = i / xf;
+    final tail = samples[len - xf + i];
+    samples[len - xf + i] = tail * (1 - f) + samples[i] * f;
   }
   return _wavBytes(samples, kAudioRate);
 }

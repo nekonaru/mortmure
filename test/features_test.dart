@@ -210,6 +210,22 @@ void main() {
     expect(comboLabel(37), 'x37 COMBO');
   });
 
+  testWidgets('the pause button has a 48 dp tap target', (tester) async {
+    final handle = tester.ensureSemantics();
+    final p = Profile()..introSeen = true;
+    await tester.pumpWidget(MortmureApp(profile: p));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('PLAY'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final size = tester.getSize(find.bySemanticsLabel('Pause'));
+    expect(size.width, greaterThanOrEqualTo(48));
+    expect(size.height, greaterThanOrEqualTo(48));
+    handle.dispose();
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('leaving the app pauses the battle', (tester) async {
     final p = Profile()..introSeen = true;
     await tester.pumpWidget(MortmureApp(profile: p));

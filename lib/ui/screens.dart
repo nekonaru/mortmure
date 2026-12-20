@@ -99,6 +99,7 @@ class _MapScreenState extends State<MapScreen> {
                   label: 'CLAIM $coins COINS',
                   color: kGold,
                   onTap: () {
+                    Sound.i.play('coin');
                     p.grantCoins(coins);
                     Navigator.of(context).pop();
                   },
@@ -370,6 +371,7 @@ class _MapScreenState extends State<MapScreen> {
     return GestureDetector(
       onTap: () {
         if (p.buy(track)) {
+          Sound.i.play('buy');
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$name UPGRADED'), duration: const Duration(milliseconds: 700)));
         } else {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Not enough coins'), duration: Duration(milliseconds: 900)));
