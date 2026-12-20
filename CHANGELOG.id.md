@@ -1,3 +1,11 @@
+## v1.5.3
+
+Delapan pencapaian membuat statistik jangka panjangmu punya hadiah.
+
+### Fitur baru
+
+- **Pencapaian.** Tombol piala di peta membuka sheet berisi delapan target dari statistik yang sudah ada (kemenangan, kill, level terbaik, boss terkalahkan), masing-masing dengan progress bar dan hadiah koin atau gem sekali klaim. Target yang sudah diklaim tersimpan.
+
 ## v1.5.2
 
 Animasi roda kini berjalan di jam frame.

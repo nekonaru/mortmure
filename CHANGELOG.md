@@ -1,3 +1,11 @@
+## v1.5.3
+
+Eight achievements give your long-run stats something to pay out.
+
+### New features
+
+- **Achievements.** A trophy button on the map opens a sheet with eight goals built from stats you already have (wins, kills, best level, bosses defeated), each with a progress bar and a one-time coin or gem reward. Claimed goals are saved.
+
 ## v1.5.2
 
 The wheel animation now runs on the frame clock.
