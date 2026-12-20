@@ -226,6 +226,33 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('resuming after hours away still earns offline coins', (tester) async {
+    final p = Profile()..introSeen = true;
+    await tester.pumpWidget(MortmureApp(profile: p));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    // Background the app, then pretend two hours passed before resuming.
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'flutter/lifecycle',
+      const StringCodec().encodeMessage('AppLifecycleState.paused'),
+      (_) {},
+    );
+    await tester.pump();
+    p.lastSeen = DateTime.now().subtract(const Duration(hours: 2)).millisecondsSinceEpoch;
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'flutter/lifecycle',
+      const StringCodec().encodeMessage('AppLifecycleState.resumed'),
+      (_) {},
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('WELCOME BACK'), findsOneWidget);
+    final before = p.coins;
+    await tester.tap(find.textContaining('CLAIM'));
+    await tester.pumpAndSettle();
+    expect(p.coins, greaterThan(before));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('leaving the app pauses the battle', (tester) async {
     final p = Profile()..introSeen = true;
     await tester.pumpWidget(MortmureApp(profile: p));

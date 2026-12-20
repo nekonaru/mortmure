@@ -21,7 +21,7 @@ class MapScreen extends StatefulWidget {
   State<MapScreen> createState() => _MapScreenState();
 }
 
-class _MapScreenState extends State<MapScreen> {
+class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   bool _offlineShown = false;
 
   Profile get p => widget.profile;
@@ -29,6 +29,7 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _syncMusic();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       NotificationService.i.onRoute = _handleReminderRoute;
@@ -44,10 +45,21 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     if (NotificationService.i.onRoute == _handleReminderRoute) {
       NotificationService.i.onRoute = null;
     }
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    // Coming back after hours in the background earns offline coins too,
+    // not only a cold start. The pause handler already stamped lastSeen.
+    _offlineShown = false;
+    _checkOffline();
+    _syncMusic();
   }
 
   // A tapped reminder opens the screen it talks about.
