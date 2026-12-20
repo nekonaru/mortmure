@@ -59,7 +59,7 @@ class BattleScreen extends StatefulWidget {
 }
 
 class _BattleScreenState extends State<BattleScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final Ticker _ticker;
   Battle? _battle;
   Duration _last = Duration.zero;
@@ -85,13 +85,24 @@ class _BattleScreenState extends State<BattleScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _ticker = createTicker(_tick)..start();
     widget.profile.save();
     Sound.i.music('battle_${levelSpec(widget.level).area % 8}');
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Leaving the app pauses the fight, so coming back never drops the
+    // player into a live battle blind.
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _pause();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ticker.dispose();
     _frame.dispose();
     _hudTick.dispose();

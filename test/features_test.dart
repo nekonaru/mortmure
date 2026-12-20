@@ -1,5 +1,6 @@
 // Feature tests: boss collection state, reminder planning, frame budget.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mortmure/audio/sound.dart';
 import 'package:mortmure/data/zombies.dart';
@@ -207,6 +208,36 @@ void main() {
     expect(comboLabel(1), isNull);
     expect(comboLabel(2), 'x2 COMBO');
     expect(comboLabel(37), 'x37 COMBO');
+  });
+
+  testWidgets('leaving the app pauses the battle', (tester) async {
+    final p = Profile()..introSeen = true;
+    await tester.pumpWidget(MortmureApp(profile: p));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('PLAY'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('PAUSED'), findsNothing);
+    // Real lifecycle message, like Android sending the app to background.
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'flutter/lifecycle',
+      const StringCodec().encodeMessage('AppLifecycleState.paused'),
+      (_) {},
+    );
+    await tester.pump();
+    expect(find.text('PAUSED'), findsOneWidget);
+    // Coming back resumes only after the player taps RESUME.
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'flutter/lifecycle',
+      const StringCodec().encodeMessage('AppLifecycleState.resumed'),
+      (_) {},
+    );
+    await tester.pump();
+    expect(find.text('PAUSED'), findsOneWidget);
+    await tester.tap(find.text('RESUME'));
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('pausing a battle stops the frame loop', (tester) async {
