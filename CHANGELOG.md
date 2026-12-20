@@ -1,3 +1,17 @@
+## v1.5.0
+
+The rest of the audit backlog, closed.
+
+### Improvements
+
+- **Polite audio.** The game mixes with the player's own music instead of taking audio focus and pausing it.
+- **Seamless music loop.** The music length is a whole number of beats and the tail crossfades into the head, removing the click at every loop point.
+- **Sounds where they were missing.** Buying upgrades and skins plays a buy sound, claiming the daily or offline reward plays a coin sound, and an unused sound was removed.
+- **Comfortable pause.** The pause button now has a 48 dp tap target, and key small labels (wheel cooldown, boss tips, tutorial hint) are one step larger.
+- **Cheaper spawning.** Per-spawn random rolls use the shared hash RNG, so no Random is allocated for every zombie, kill or gate.
+- **Calendar-safe daily streak.** Yesterday is computed from the calendar date, so the streak survives daylight saving changes.
+- **Clean repository.** Committed golden-test failure images are gone (and ignored), and iOS declares portrait only, matching the runtime lock.
+
 ## v1.4.3
 
 A corrupt save can no longer half-overwrite itself.

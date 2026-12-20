@@ -1,3 +1,17 @@
+## v1.5.0
+
+Sisa backlog audit, ditutup.
+
+### Peningkatan
+
+- **Audio sopan.** Game membaur dengan musik pemain alih-alih mengambil audio focus dan menjeda musiknya.
+- **Loop musik mulus.** Panjang musik kelipatan bulat beat dan ujungnya crossfade ke awal, menghapus klik di setiap titik loop.
+- **Suara di tempat yang belum ada.** Membeli upgrade dan skin memutar suara buy, klaim hadiah harian atau offline memutar suara coin, dan satu suara tak terpakai dihapus.
+- **Pause nyaman.** Tombol pause kini punya target tap 48 dp, dan beberapa label kecil penting (cooldown roda, tip boss, hint tutorial) naik satu tingkat.
+- **Spawn lebih murah.** Roll acak per spawn memakai RNG hash bersama, jadi tidak ada Random yang dialokasi untuk tiap zombie, kill atau gate.
+- **Streak harian aman kalender.** Kemarin dihitung dari tanggal kalender, jadi streak selamat melewati perubahan daylight saving.
+- **Repo bersih.** Gambar kegagalan golden test yang ter-commit dihapus (dan di-ignore), dan iOS mendeklarasikan portrait saja, sesuai kunci runtime.
+
 ## v1.4.3
 
 Save yang korup tidak bisa lagi menimpa dirinya setengah-setengah.
