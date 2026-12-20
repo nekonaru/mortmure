@@ -1,3 +1,11 @@
+## v1.4.2
+
+Level boss tidak bisa lagi berakhir sebelum boss muncul.
+
+### Perbaikan bug
+
+- **Boss terlewat.** Waktu kemunculan boss dihitung dari jumlah zombie, bukan jadwal spawn, dan lapangan kosong dianggap menang walau boss belum muncul. Sekarang boss muncul sesuai jadwal sebenarnya dan level boss hanya berakhir setelah boss muncul (dan mati), dengan unit test.
+
 ## v1.4.1
 
 Meninggalkan aplikasi kini menjeda pertarungan.

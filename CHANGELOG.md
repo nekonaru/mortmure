@@ -1,3 +1,11 @@
+## v1.4.2
+
+A boss level can no longer end before the boss shows up.
+
+### Bug fixes
+
+- **Skippable boss.** The boss spawn time was computed from a zombie count instead of the spawn schedule, and a cleared field counted as a win even with the boss still pending. It now spawns from the real schedule and a boss level only ends once the boss has appeared (and died), with a unit test.
+
 ## v1.4.1
 
 Leaving the app now pauses the fight.
