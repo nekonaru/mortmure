@@ -391,6 +391,22 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a wheel spin lands and shows the prize', (tester) async {
+    final p = Profile()..introSeen = true;
+    await tester.pumpWidget(MortmureApp(profile: p));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('WHEEL'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('FREE SPIN'));
+    // Drive the spin controller to the end (1.6 s) frame by frame.
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.textContaining('YOU WON'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('closing the wheel mid-spin does not throw', (tester) async {
     final p = Profile()
       ..introSeen = true

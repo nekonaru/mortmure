@@ -221,12 +221,40 @@ class _WheelSheet extends StatefulWidget {
   State<_WheelSheet> createState() => _WheelSheetState();
 }
 
-class _WheelSheetState extends State<_WheelSheet> {
+class _WheelSheetState extends State<_WheelSheet> with SingleTickerProviderStateMixin {
   bool spinning = false;
   String? result;
   double angle = 0;
+  double _from = 0;
+  double _to = 0;
+  String _prizeLabel = '';
+  late final AnimationController _spinCtl;
 
   Profile get p => widget.p;
+
+  @override
+  void initState() {
+    super.initState();
+    _spinCtl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))
+      ..addListener(() {
+        final f = Curves.easeOutCubic.transform(_spinCtl.value);
+        setState(() => angle = _from + (_to - _from) * f);
+      })
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed) {
+          setState(() {
+            spinning = false;
+            result = _prizeLabel;
+          });
+        }
+      });
+  }
+
+  @override
+  void dispose() {
+    _spinCtl.dispose();
+    super.dispose();
+  }
 
   void _spin({bool ignoreCooldown = false, int? forced, int gemCost = kWheelCost}) {
     if (spinning) return;
@@ -235,34 +263,17 @@ class _WheelSheetState extends State<_WheelSheet> {
       if (p.gems < gemCost) return;
       p.grantGems(-gemCost);
     }
+    final prize = p.spinWheel(forcedIndex: forced, free: free);
+    _prizeLabel = prize['label'] as String;
+    _from = angle;
+    _to = angle + math.pi * 2 * 3 + math.pi / 2 + math.Random().nextDouble() * math.pi;
     setState(() {
       spinning = true;
       result = null;
     });
-    final prize = p.spinWheel(forcedIndex: forced, free: free);
-    final target = angle + math.pi * 2 * 3 + math.pi / 2 + math.Random().nextDouble() * math.pi;
-    final t0 = angle;
-    var t = 0.0;
-    const dur = 1.6;
-    void step() {
-      // The sheet can be closed mid-spin; the delayed steps must then stop
-      // instead of calling setState on a disposed widget.
-      if (!mounted) return;
-      t += 1 / 60;
-      final f = (t / dur).clamp(0.0, 1.0);
-      final e = 1 - math.pow(1 - f, 3).toDouble();
-      setState(() => angle = t0 + (target - t0) * e);
-      if (f < 1) {
-        Future<void>.delayed(const Duration(milliseconds: 16), step);
-      } else {
-        setState(() {
-          spinning = false;
-          result = prize['label'] as String;
-        });
-      }
-    }
-
-    step();
+    // The controller is disposed with the sheet, so closing it mid-spin
+    // is safe by construction.
+    _spinCtl.forward(from: 0);
   }
 
   @override
@@ -416,8 +427,10 @@ class _WheelPainter extends CustomPainter {
     canvas.drawCircle(c, 10, Paint()..color = kGold);
   }
 
+  // The wheel face only depends on static prizes: rotation is a Transform,
+  // so there is nothing to repaint.
   @override
-  bool shouldRepaint(covariant _WheelPainter old) => true;
+  bool shouldRepaint(covariant _WheelPainter old) => false;
 }
 
 // ---------- daily ----------
@@ -933,7 +946,7 @@ class _SettingsSheet extends StatelessWidget {
             GestureDetector(
               // Developer shortcuts must not exist in a release build.
               onLongPress: kDebugMode ? () => _adminPanel(context) : null,
-              child: const Text('MORTMURE v1.5.1', style: TextStyle(color: Colors.white38, fontSize: 10)),
+              child: const Text('MORTMURE v1.5.2', style: TextStyle(color: Colors.white38, fontSize: 10)),
             ),
             const SizedBox(height: 2),
             const Text('Hold the line. Feed the wall.', style: TextStyle(color: Colors.white24, fontSize: 9)),
