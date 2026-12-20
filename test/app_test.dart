@@ -31,6 +31,24 @@ void main() {
     expect(p.coins, 0);
   });
 
+  test('a half-broken save applies nothing instead of half of it', () async {
+    // coins parses fine, ownedSkins is corrupt: nothing may be applied.
+    SharedPreferences.setMockInitialValues({
+      'mortmure_save_v1': '{"schema":1,"coins":9999,"level":7,"ownedSkins":["x"]}',
+    });
+    final p = Profile();
+    await p.load();
+    expect(p.coins, 0);
+    expect(p.level, 1);
+  });
+
+  test('saves carry a schema version', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Profile();
+    await p.load();
+    expect(p.toJson()['schema'], Profile.schemaVersion);
+  });
+
   testWidgets('splash leads to the map screen', (tester) async {
     final p = Profile()..introSeen = true;
     await tester.pumpWidget(MortmureApp(profile: p));

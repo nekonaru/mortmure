@@ -264,7 +264,12 @@ class Profile extends ChangeNotifier {
   }
 
   // ---------- persistence ----------
+  /// Current save schema. Bump it when a field changes meaning; older saves
+  /// are migrated in [applyJson] (missing fields simply keep defaults).
+  static const int schemaVersion = 1;
+
   Map<String, Object?> toJson() => {
+        'schema': schemaVersion,
         'coins': coins,
         'gems': gems,
         'level': level,
@@ -294,33 +299,62 @@ class Profile extends ChangeNotifier {
 
   void applyJson(Map<String, Object?> j) {
     int nonNegative(Object? v) => ((v as num?)?.toInt() ?? 0).clamp(0, 1 << 52);
-    coins = nonNegative(j['coins']);
-    gems = nonNegative(j['gems']);
-    level = nonNegative(j['level']).clamp(1, 1 << 30).toInt();
-    bestLevel = nonNegative(j['bestLevel']).clamp(1, 1 << 30).toInt();
-    weaponTrack = nonNegative(j['weaponTrack']);
-    wallTrack = nonNegative(j['wallTrack']);
-    turretTrack = nonNegative(j['turretTrack']);
-    skin = nonNegative(j['skin']);
-    ownedSkins = ((j['ownedSkins'] as List?) ?? [0]).map((e) => ((e as num).toInt()).clamp(0, kSkins.length - 1).toInt()).toList();
-    if (ownedSkins.isEmpty) ownedSkins = [0];
-    sound = j['sound'] as bool? ?? true;
-    music = j['music'] as bool? ?? true;
-    haptics = j['haptics'] as bool? ?? true;
-    tutorialDone = j['tutorialDone'] as bool? ?? false;
-    reminders = j['reminders'] as bool? ?? false;
-    dailyStreak = nonNegative(j['dailyStreak']);
-    dailyLastDay = j['dailyLastDay'] as String? ?? '';
-    wheelFreeAt = nonNegative(j['wheelFreeAt']);
-    lastSeen = nonNegative(j['lastSeen']);
-    retry = nonNegative(j['retry']);
-    doubler = nonNegative(j['doubler']);
-    vipUntil = nonNegative(j['vipUntil']);
-    seenCards = ((j['seenCards'] as List?) ?? []).map((e) => (e as num).toInt()).toList();
-    introSeen = j['introSeen'] as bool? ?? false;
-    totalKills = nonNegative(j['totalKills']);
-    wins = nonNegative(j['wins']);
-    if (skin >= kSkins.length || !ownedSkins.contains(skin)) skin = ownedSkins.first;
+    // Parse everything first: a bad field throws before anything is applied,
+    // so a corrupt save can never leave half state that later overwrites it.
+    final nCoins = nonNegative(j['coins']);
+    final nGems = nonNegative(j['gems']);
+    final nLevel = nonNegative(j['level']).clamp(1, 1 << 30).toInt();
+    final nBestLevel = nonNegative(j['bestLevel']).clamp(1, 1 << 30).toInt();
+    final nWeaponTrack = nonNegative(j['weaponTrack']);
+    final nWallTrack = nonNegative(j['wallTrack']);
+    final nTurretTrack = nonNegative(j['turretTrack']);
+    var nSkin = nonNegative(j['skin']);
+    var nOwnedSkins = ((j['ownedSkins'] as List?) ?? [0]).map((e) => ((e as num).toInt()).clamp(0, kSkins.length - 1).toInt()).toList();
+    if (nOwnedSkins.isEmpty) nOwnedSkins = [0];
+    final nSound = j['sound'] as bool? ?? true;
+    final nMusic = j['music'] as bool? ?? true;
+    final nHaptics = j['haptics'] as bool? ?? true;
+    final nTutorialDone = j['tutorialDone'] as bool? ?? false;
+    final nReminders = j['reminders'] as bool? ?? false;
+    final nDailyStreak = nonNegative(j['dailyStreak']);
+    final nDailyLastDay = j['dailyLastDay'] as String? ?? '';
+    final nWheelFreeAt = nonNegative(j['wheelFreeAt']);
+    final nLastSeen = nonNegative(j['lastSeen']);
+    final nRetry = nonNegative(j['retry']);
+    final nDoubler = nonNegative(j['doubler']);
+    final nVipUntil = nonNegative(j['vipUntil']);
+    final nSeenCards = ((j['seenCards'] as List?) ?? []).map((e) => (e as num).toInt()).toList();
+    final nIntroSeen = j['introSeen'] as bool? ?? false;
+    final nTotalKills = nonNegative(j['totalKills']);
+    final nWins = nonNegative(j['wins']);
+    if (nSkin >= kSkins.length || !nOwnedSkins.contains(nSkin)) nSkin = nOwnedSkins.first;
+
+    // Commit only after every field parsed successfully.
+    coins = nCoins;
+    gems = nGems;
+    level = nLevel;
+    bestLevel = nBestLevel;
+    weaponTrack = nWeaponTrack;
+    wallTrack = nWallTrack;
+    turretTrack = nTurretTrack;
+    skin = nSkin;
+    ownedSkins = nOwnedSkins;
+    sound = nSound;
+    music = nMusic;
+    haptics = nHaptics;
+    tutorialDone = nTutorialDone;
+    reminders = nReminders;
+    dailyStreak = nDailyStreak;
+    dailyLastDay = nDailyLastDay;
+    wheelFreeAt = nWheelFreeAt;
+    lastSeen = nLastSeen;
+    retry = nRetry;
+    doubler = nDoubler;
+    vipUntil = nVipUntil;
+    seenCards = nSeenCards;
+    introSeen = nIntroSeen;
+    totalKills = nTotalKills;
+    wins = nWins;
   }
 
   Future<void> load() async {
