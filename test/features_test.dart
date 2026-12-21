@@ -363,6 +363,10 @@ void main() {
     await tester.tap(find.text('II'));
     await tester.pump();
     expect(find.text('PAUSED'), findsOneWidget);
+    // The pause panel summarizes the run before the player decides.
+    expect(find.textContaining('ZOMBIES DOWN'), findsOneWidget);
+    expect(find.textContaining('COINS THIS RUN'), findsOneWidget);
+    expect(find.textContaining('WALL'), findsWidgets);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
     // Paused: the muted ticker schedules nothing, the screen is static.

@@ -492,7 +492,12 @@ class _BattleScreenState extends State<BattleScreen>
     return _endPanel(
       title: 'PAUSED',
       color: const Color(0xFFADB5BD),
-      lines: const [],
+      // What the player would risk by quitting right now.
+      lines: [
+        '${battle.kills} ZOMBIES DOWN',
+        '+${battle.coinsEarned} COINS THIS RUN',
+        'WALL ${(battle.wallHp / battle.wallMax * 100).clamp(0, 100).round()}%',
+      ],
       buttons: [
         _button('RESUME', const Color(0xFF06D6A0), _pauseToggle),
         const SizedBox(height: 8),
