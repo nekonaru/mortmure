@@ -1,3 +1,11 @@
+## v1.5.6
+
+The pause panel now shows what you would lose by quitting.
+
+### Improvements
+
+- **Pause summary.** The pause panel lists zombies down, coins earned this run and remaining wall HP, so RESUME or QUIT is an informed choice.
+
 ## v1.5.5
 
 The last paint allocations left the per-frame battle path.

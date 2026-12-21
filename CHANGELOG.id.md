@@ -1,3 +1,11 @@
+## v1.5.6
+
+Panel pause kini menunjukkan apa yang hilang kalau keluar.
+
+### Peningkatan
+
+- **Ringkasan pause.** Panel pause menampilkan zombie tumbang, koin run ini dan sisa HP tembok, jadi RESUME atau QUIT jadi pilihan yang sadar.
+
 ## v1.5.5
 
 Alokasi paint terakhir keluar dari jalur battle per frame.
