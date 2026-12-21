@@ -1,3 +1,11 @@
+## v1.5.5
+
+Alokasi paint terakhir keluar dari jalur battle per frame.
+
+### Peningkatan
+
+- **Tanpa alokasi paint per frame.** Glow tembok, retakan tembok, garis tepi gate dan retakan gate memakai ulang paint scratch bersama, jadi jalur panas tidak mengalokasi apa pun saat menggambar.
+
 ## v1.5.4
 
 Pencapaian kini menghitung semua kill, dan piala memberi tahu saat ada yang menunggu.

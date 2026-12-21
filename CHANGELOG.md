@@ -1,3 +1,11 @@
+## v1.5.5
+
+The last paint allocations left the per-frame battle path.
+
+### Improvements
+
+- **No paint allocation per frame.** Wall glow, wall cracks, gate outline and gate cracks reuse the shared scratch paints, so the hot path allocates nothing while drawing.
+
 ## v1.5.4
 
 Achievements now count every kill, and the trophy tells you when something is waiting.
