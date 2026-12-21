@@ -654,15 +654,11 @@ void drawWall(Canvas c, int tier, double hpFrac, double width, double h, {requir
       c.drawRect(Rect.fromLTWH(0, y + h - 5, width, 5), _fill(wt.a));
     case 6: // energy
       c.drawRect(rect, _fill(wt.b.withValues(alpha: 0.35)));
-      final glow = Paint()
-        ..color = wt.a.withValues(alpha: 0.8)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2;
       for (var i = 0; i < 5; i++) {
         final yy = y + i * h / 5;
-        c.drawLine(Offset(0, yy), Offset(width, yy), glow..color = wt.a.withValues(alpha: 0.3 + i * 0.1));
+        c.drawLine(Offset(0, yy), Offset(width, yy), _stroke(wt.a.withValues(alpha: 0.3 + i * 0.1), 2));
       }
-      c.drawRect(rect, glow..strokeWidth = 3);
+      c.drawRect(rect, _stroke(wt.a.withValues(alpha: 0.8), 3));
   }
   // top rim light
   c.drawRect(Rect.fromLTWH(0, y, width, 2), _fill(const Color(0x66FFFFFF)));
@@ -672,10 +668,6 @@ void drawWall(Canvas c, int tier, double hpFrac, double width, double h, {requir
       Rect.fromLTWH(0, y, width * (1 - hpFrac), h),
       _fill(const Color(0x66000000)),
     );
-    final crackP = Paint()
-      ..color = const Color(0xAA000000)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
     final n = ((1 - hpFrac) * 10).round();
     for (var i = 0; i < n; i++) {
       final cx = Hash.unit(i * 3 + 1) * width;
@@ -685,7 +677,7 @@ void drawWall(Canvas c, int tier, double hpFrac, double width, double h, {requir
         ..lineTo(cx + 6, cy + 5)
         ..lineTo(cx + 2, cy + 12)
         ..lineTo(cx + 9, cy + 14);
-      c.drawPath(p, crackP);
+      c.drawPath(p, _stroke(const Color(0xAA000000), 1.5));
     }
   }
   c.restore();
@@ -711,10 +703,7 @@ void drawGate(Canvas c, Gate g, double hpFrac) {
   c.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(6)), _fill(const Color(0x554CC9F0)));
   c.drawRRect(
     RRect.fromRectAndRadius(rect, const Radius.circular(6)),
-    Paint()
-      ..color = const Color(0xFFBDE0FE)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2,
+    _stroke(const Color(0xFFBDE0FE), 2),
   );
   // shine
   final shine = Path()
@@ -740,16 +729,12 @@ void drawGate(Canvas c, Gate g, double hpFrac) {
     );
   }
   final cracks = ((1 - hpFrac) * 5).round();
-  final cp = Paint()
-    ..color = const Color(0xAAFFFFFF)
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 1;
   for (var i = 0; i < cracks; i++) {
     final x = g.x + Hash.unit(i * 11) * g.w;
     final p = Path()
       ..moveTo(x, g.y + 4)
       ..lineTo(x + 4, g.y + g.h * 0.5)
       ..lineTo(x - 2, g.y + g.h - 4);
-    c.drawPath(p, cp);
+    c.drawPath(p, _stroke(const Color(0xAAFFFFFF), 1));
   }
 }
