@@ -1,3 +1,11 @@
+## v1.5.8
+
+Angka seumur hidupmu akhirnya punya tempat.
+
+### Peningkatan
+
+- **Statistik seumur hidup di settings.** Kill, kemenangan, level terbaik, boss terkalahkan dan pencapaian yang diklaim tampil di bawah toggle, memakai penghitung yang sama dengan pencapaian.
+
 ## v1.5.7
 
 Layar hadiah harian kini sesuai dengan yang benar-benar dibayar saat klaim.

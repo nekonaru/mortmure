@@ -1,3 +1,11 @@
+## v1.5.8
+
+Your lifetime numbers finally have a home.
+
+### Improvements
+
+- **Lifetime stats in settings.** Kills, wins, best level, bosses defeated and claimed achievements are listed under the toggles, the same counters the achievements use.
+
 ## v1.5.7
 
 The daily reward screen agrees with what claiming actually pays.
