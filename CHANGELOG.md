@@ -1,3 +1,11 @@
+## v1.5.7
+
+The daily reward screen agrees with what claiming actually pays.
+
+### Bug fixes
+
+- **Honest daily streak.** After a missed day the sheet still highlighted the old streak day while the claim silently restarted at day 1. Both now use one rule: a streak only continues if the last claim was today or yesterday, with a unit test.
+
 ## v1.5.6
 
 The pause panel now shows what you would lose by quitting.

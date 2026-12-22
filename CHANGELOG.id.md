@@ -1,3 +1,11 @@
+## v1.5.7
+
+Layar hadiah harian kini sesuai dengan yang benar-benar dibayar saat klaim.
+
+### Perbaikan bug
+
+- **Streak harian jujur.** Setelah melewatkan sehari, sheet masih menyorot hari streak lama padahal klaim diam-diam mengulang dari hari 1. Keduanya kini memakai satu aturan: streak hanya lanjut bila klaim terakhir hari ini atau kemarin, dengan unit test.
+
 ## v1.5.6
 
 Panel pause kini menunjukkan apa yang hilang kalau keluar.
