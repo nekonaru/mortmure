@@ -86,6 +86,15 @@ void main() {
       expect(p.wallTrack, 0);
     });
 
+    test('a broken daily streak restarts at day 1 in UI and claim alike', () {
+      final p = Profile()..dailyStreak = 3..dailyLastDay = '2000-1-1';
+      expect(p.effectiveDailyStreak, 0);
+      final reward = p.claimDaily();
+      expect(reward, Profile.dailyRewards[0]);
+      // Claiming today keeps the chain: next reward is day 2.
+      expect(p.effectiveDailyStreak, 1);
+    });
+
     test('yesterday is a calendar date, not 24 hours', () {
       expect(Profile.yesterdayKey(DateTime(2026, 3, 1)), '2026-2-28');
       expect(Profile.yesterdayKey(DateTime(2026, 1, 1)), '2025-12-31');

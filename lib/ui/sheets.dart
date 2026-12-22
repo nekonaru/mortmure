@@ -463,9 +463,9 @@ class _DailySheet extends StatelessWidget {
                       width: 90,
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
-                        color: i == p.dailyStreak % 7 && available ? kGreen.withValues(alpha: 0.2) : kPanel2,
+                        color: i == p.effectiveDailyStreak && available ? kGreen.withValues(alpha: 0.2) : kPanel2,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: i == p.dailyStreak % 7 && available ? kGreen : Colors.white12),
+                        border: Border.all(color: i == p.effectiveDailyStreak && available ? kGreen : Colors.white12),
                       ),
                       child: Column(
                         children: [
@@ -493,7 +493,7 @@ class _DailySheet extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               ChunkyButton(
-                label: available ? 'CLAIM DAY ${p.dailyStreak % 7 + 1}' : 'COME BACK TOMORROW',
+                label: available ? 'CLAIM DAY ${p.effectiveDailyStreak + 1}' : 'COME BACK TOMORROW',
                 color: kGreen,
                 enabled: available,
                 onTap: () {
@@ -1056,7 +1056,7 @@ class _SettingsSheet extends StatelessWidget {
             GestureDetector(
               // Developer shortcuts must not exist in a release build.
               onLongPress: kDebugMode ? () => _adminPanel(context) : null,
-              child: const Text('MORTMURE v1.5.6', style: TextStyle(color: Colors.white38, fontSize: 10)),
+              child: const Text('MORTMURE v1.5.7', style: TextStyle(color: Colors.white38, fontSize: 10)),
             ),
             const SizedBox(height: 2),
             const Text('Hold the line. Feed the wall.', style: TextStyle(color: Colors.white24, fontSize: 9)),

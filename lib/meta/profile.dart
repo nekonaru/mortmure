@@ -230,6 +230,17 @@ class Profile extends ChangeNotifier {
   static String yesterdayKey(DateTime now) =>
       todayKey(DateTime(now.year, now.month, now.day - 1));
 
+  /// Index of the next daily reward (0..6). The streak only continues when
+  /// the last claim was today or yesterday, so the UI and the claim itself
+  /// always agree.
+  int get effectiveDailyStreak {
+    final now = DateTime.now();
+    if (dailyLastDay == todayKey(now) || dailyLastDay == yesterdayKey(now)) {
+      return dailyStreak % 7;
+    }
+    return 0;
+  }
+
   static const List<Map<String, int>> dailyRewards = [
     {'coins': 1},
     {'coins': 2},
@@ -243,9 +254,9 @@ class Profile extends ChangeNotifier {
   Map<String, int>? claimDaily() {
     if (!dailyAvailable) return null;
     final today = DateTime.now();
-    final yesterday = yesterdayKey(today);
-    if (dailyLastDay != yesterday) dailyStreak = 0;
-    final reward = dailyRewards[dailyStreak % 7];
+    // Same rule the UI displays: a broken streak restarts at day 1.
+    dailyStreak = effectiveDailyStreak;
+    final reward = dailyRewards[dailyStreak];
     dailyStreak = (dailyStreak + 1) % 7;
     dailyLastDay = todayKey(today);
     final income = killCoins(level).clamp(10, 1e9).round();
