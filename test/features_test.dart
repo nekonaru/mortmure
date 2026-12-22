@@ -169,6 +169,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('REMINDERS'), findsOneWidget);
     expect(find.textContaining('Daily reward, free wheel spin'), findsOneWidget);
+    // Lifetime stats mirror the achievements' counters.
+    await tester.drag(find.text('REMINDERS'), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.text('LIFETIME STATS'), findsOneWidget);
+    expect(find.textContaining('KILLS '), findsOneWidget);
+    expect(find.textContaining('WINS '), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

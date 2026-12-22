@@ -1033,6 +1033,24 @@ class _SettingsSheet extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
             ),
             const Divider(color: Colors.white12),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text('LIFETIME STATS', style: TextStyle(color: Colors.white54, fontWeight: FontWeight.w800, fontSize: 10, letterSpacing: 1)),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _stat(Icons.gps_fixed, 'KILLS', p.totalKills, kRed),
+                _stat(Icons.flag, 'WINS', p.wins, kGreen),
+                _stat(Icons.trending_up, 'BEST LV', p.bestLevel, kBlue),
+                _stat(Icons.warning_rounded, 'BOSSES', p.bossesDefeated, kGold),
+                _stat(Icons.emoji_events, 'CLAIMED', p.achievementsClaimedCount, kPurple),
+              ],
+            ),
+            const SizedBox(height: 10),
+            const Divider(color: Colors.white12),
             ChunkyButton(
               label: 'RESET PROGRESS',
               color: kRed,
@@ -1056,12 +1074,34 @@ class _SettingsSheet extends StatelessWidget {
             GestureDetector(
               // Developer shortcuts must not exist in a release build.
               onLongPress: kDebugMode ? () => _adminPanel(context) : null,
-              child: const Text('MORTMURE v1.5.7', style: TextStyle(color: Colors.white38, fontSize: 10)),
+              child: const Text('MORTMURE v1.5.8', style: TextStyle(color: Colors.white38, fontSize: 10)),
             ),
             const SizedBox(height: 2),
             const Text('Hold the line. Feed the wall.', style: TextStyle(color: Colors.white24, fontSize: 9)),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _stat(IconData icon, String label, int value, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: kPanel2,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 4),
+          Text(
+            '$label ${value < 1000 ? value : '${(value / 1000).toStringAsFixed(1)}K'}',
+            style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w800, fontSize: 9),
+          ),
+        ],
       ),
     );
   }
