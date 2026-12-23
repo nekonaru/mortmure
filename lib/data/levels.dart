@@ -57,7 +57,18 @@ String patternFor(int level) {
   return kPatterns[(slot + level) % 6];
 }
 
+// Specs are pure and immutable, and the map screen asks for the same level
+// many times per build: memoize a bounded window of them.
+final Map<int, LevelSpec> _specCache = {};
+
 LevelSpec levelSpec(int level) {
+  final cached = _specCache[level];
+  if (cached != null) return cached;
+  if (_specCache.length > 256) _specCache.clear();
+  return _specCache[level] = _computeLevelSpec(level);
+}
+
+LevelSpec _computeLevelSpec(int level) {
   final n = level - 1;
   final area = n ~/ 10;
   final inArea = n % 10;

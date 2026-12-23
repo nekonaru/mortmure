@@ -23,8 +23,9 @@ Future<void> main() async {
   final profile = Profile();
   await profile.load();
   await Sound.i.init(profile);
-  await NotificationService.i.init();
-  // Fire and forget: reminders must never delay or block startup.
+  // Fire and forget: notifications must never delay or block startup.
+  // rescheduleForProfile initializes the plugin, and MapScreen picks up a
+  // pending deep link whenever it becomes available.
   unawaited(NotificationService.i.rescheduleForProfile(profile));
   runApp(MortmureApp(profile: profile));
 }

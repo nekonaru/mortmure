@@ -19,6 +19,26 @@ import 'fx.dart';
 /// HUD label for the live kill combo, or null when there is nothing to show.
 String? comboLabel(int combo) => combo >= 2 ? 'x$combo COMBO' : null;
 
+// Wall hit flash: rebuilding the radial gradient every frame was pure
+// allocation, so it is cached per quantized alpha and viewport height.
+int _flashBucket = -1;
+double _flashGameH = -1;
+Shader? _flashShader;
+
+Shader _wallFlashShader(double alpha, double gameH) {
+  final bucket = (alpha * 20).round().clamp(0, 8);
+  if (bucket != _flashBucket || gameH != _flashGameH || _flashShader == null) {
+    _flashBucket = bucket;
+    _flashGameH = gameH;
+    _flashShader = ui.Gradient.radial(
+      Offset(kWidth / 2, gameH * 0.6),
+      kWidth * 0.8,
+      [const Color(0x00FF0000), Color.fromRGBO(255, 45, 61, bucket / 20)],
+    );
+  }
+  return _flashShader!;
+}
+
 /// Pays only what has not been paid yet, so a revive cannot double-pay.
 class CoinSettlement {
   int paid = 0;
@@ -746,12 +766,8 @@ class _BattlePainter extends CustomPainter {
       final a = (b.wallFlash * 0.4).clamp(0.0, 0.4);
       canvas.drawRect(
         Rect.fromLTWH(0, 0, kWidth, gameH),
-        Paint()
-          ..shader = ui.Gradient.radial(
-            Offset(kWidth / 2, gameH * 0.6),
-            kWidth * 0.8,
-            [const Color(0x00FF0000), Color.fromRGBO(255, 45, 61, a)],
-          ),
+        _cfg(const Color(0xFFFFFFFF))
+          ..shader = _wallFlashShader(a, gameH),
       );
     }
 

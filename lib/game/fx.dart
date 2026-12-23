@@ -32,7 +32,8 @@ class Particle {
     x += vx * dt;
     y += vy * dt;
     vy += gravity * dt;
-    vx *= 0.99;
+    // Frame-rate independent drag (0.99 per 60 Hz frame).
+    vx *= math.pow(0.99, dt * 60).toDouble();
   }
 }
 
@@ -77,8 +78,10 @@ class CoinFlyer {
     age += dt;
     final t = (age / life).clamp(0.0, 1.0);
     final e = t * t * (3 - 2 * t);
-    x = x + (tx - x) * (0.08 + e * 0.22);
-    y = y + (ty - y) * (0.08 + e * 0.22);
+    // Frame-rate independent easing: same motion at 60 and 120 Hz.
+    final k = 1 - math.pow(1 - (0.08 + e * 0.22), dt * 60).toDouble();
+    x = x + (tx - x) * k;
+    y = y + (ty - y) * k;
   }
 }
 
