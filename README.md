@@ -85,6 +85,7 @@
 | **12 wall tiers** | From a picket fence to energy fields, each tier drawn in its own style |
 | **Three upgrade tracks** | Weapon, wall and turret, each with a rising price tied to your level income |
 | **Level patterns** | Steady, waves, rush, flank, swarm and finale spawn patterns keep levels varied |
+| **Saved stars** | Each cleared level keeps its best one to three star rating; tap its node to replay it and improve it |
 
 ### Economy and Meta
 

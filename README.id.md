@@ -85,6 +85,7 @@
 | **12 tier tembok** | Dari pagar kayu sampai medan energi, tiap tier digambar dengan gayanya sendiri |
 | **Tiga jalur upgrade** | Senjata, tembok dan turret, masing-masing dengan harga yang naik mengikuti pemasukan levelmu |
 | **Pola level** | Pola spawn steady, waves, rush, flank, swarm dan finale menjaga level tetap bervariasi |
+| **Bintang tersimpan** | Setiap level yang selesai menyimpan rating satu sampai tiga bintang terbaiknya; ketuk nodenya untuk replay dan meningkatkannya |
 
 ### Ekonomi dan Meta
 
