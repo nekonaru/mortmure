@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mortmure/audio/sound.dart';
 import 'package:mortmure/data/achievements.dart';
+import 'package:mortmure/data/weapons.dart';
 import 'package:mortmure/data/zombies.dart';
 import 'package:mortmure/game/battle_view.dart';
 import 'package:mortmure/game/fx.dart';
@@ -39,6 +40,69 @@ void main() {
     final atFinale = Profile()..bestLevel = 10;
     expect(atFinale.bossDiscovered(0), isTrue);
     expect(atFinale.bossDefeated(0), isFalse);
+  });
+
+  test('one doubler charge is used per attempt, not per win', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Profile();
+    await p.load();
+    p.doubler = 2;
+    p.consumeDoubler();
+    expect(p.doubler, 1);
+    p.consumeDoubler();
+    expect(p.doubler, 0);
+    p.consumeDoubler(); // never below zero
+    expect(p.doubler, 0);
+  });
+
+  test('a corrupt save is kept for recovery', () async {
+    const raw = '{"coins": "oops"}';
+    SharedPreferences.setMockInitialValues({'mortmure_save_v1': raw});
+    final p = Profile();
+    await p.load();
+    expect(p.coins, 0);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('mortmure_save_v1_corrupt'), raw);
+  });
+
+  test('a good save is backed up', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Profile();
+    await p.load();
+    p.coins = 77;
+    p.save();
+    final again = Profile();
+    await again.load();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('mortmure_save_v1_bak'), isNotNull);
+    expect(again.coins, 77);
+  });
+
+  test('future timestamps from a clock jump are clamped on load', () async {
+    final future = DateTime.now().add(const Duration(days: 30)).millisecondsSinceEpoch;
+    SharedPreferences.setMockInitialValues({
+      'mortmure_save_v1': '{"schema":1,"wheelFreeAt":$future,"lastSeen":$future}',
+    });
+    final p = Profile();
+    await p.load();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    expect(p.wheelFreeAt, lessThanOrEqualTo(now));
+    expect(p.lastSeen, lessThanOrEqualTo(now));
+  });
+
+  test('the daily reward cannot be re-claimed by moving the clock back', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Profile();
+    await p.load();
+    p.maxSeenDay = Profile.daySerial(DateTime.now().add(const Duration(days: 2)));
+    expect(p.dailyAvailable, isFalse);
+    expect(p.claimDaily(), isNull);
+  });
+
+  test('kind damage scales are tuned and neutral by default', () {
+    expect(kindDamageScale('rock'), 1.0);
+    expect(kindDamageScale('flame'), 1.35);
+    expect(kindDamageScale('boomerang'), 1.15);
   });
 
   test('unknown achievement indexes are dropped, not clamped', () async {
