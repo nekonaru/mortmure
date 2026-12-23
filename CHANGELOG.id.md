@@ -1,3 +1,14 @@
+## v1.5.11
+
+Batch optimasi: alokasi lebih sedikit, kerja startup lebih ringan, rasa sama di frame rate berapa pun.
+
+### Peningkatan
+
+- **Level spec di-cache.** `levelSpec()` murni, jadi hasilnya di-memoize di cache terbatas alih-alih dihitung puluhan kali per build peta.
+- **Startup lebih ringan.** Database time zone penuh tidak lagi diinisialisasi (hanya UTC yang dipakai), dan setup notifikasi berjalan setelah frame pertama alih-alih memblokir `runApp`.
+- **Gerak bebas frame rate.** Drag partikel dan coin flyer memakai easing berbasis delta time, jadi perangkat 60 Hz dan 120 Hz terasa sama.
+- **Kilatan tembok di-cache.** Gradient radial di balik pukulan tembok hanya dibuat ulang saat alpha terkuantisasi atau tinggi layar berubah.
+
 ## v1.5.10
 
 Separuh sisa backlog audit: data, penjaga penyalahgunaan, proyektil dan kepercayaan CI.

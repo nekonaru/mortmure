@@ -1,3 +1,14 @@
+## v1.5.11
+
+The optimization batch: less allocation, less work at startup, same feel at any frame rate.
+
+### Improvements
+
+- **Cached level specs.** `levelSpec()` is pure, so its results are memoized in a bounded cache instead of being recomputed dozens of times per map build.
+- **Lighter startup.** The full time zone database is no longer initialized (only UTC is used), and notification setup runs after the first frame instead of blocking `runApp`.
+- **Frame-rate independent motion.** Particle drag and coin flyers use delta-time based easing, so 60 Hz and 120 Hz devices feel the same.
+- **Cached wall flash.** The radial gradient behind a wall hit is rebuilt only when its quantized alpha or the viewport height changes.
+
 ## v1.5.10
 
 The second half of the audit backlog: data, abuse guards, projectiles and CI trust.
