@@ -1,3 +1,11 @@
+## v1.6.0
+
+Clear terbaikmu kini tersimpan, level demi level.
+
+### Fitur baru
+
+- **Bintang level tersimpan.** Menang mencatat satu sampai tiga bintang dari sisa HP tembok, dan replay yang lebih baik hanya bisa meningkatkannya. Level yang sudah selesai menampilkan bintangnya di peta dan bisa dimainkan ulang dengan mengetuk nodenya, tanpa mengubah level aktifmu. Save progres kini memakai skema versi 2, dengan migrasi aman untuk save lama.
+
 ## v1.5.11
 
 Batch optimasi: alokasi lebih sedikit, kerja startup lebih ringan, rasa sama di frame rate berapa pun.

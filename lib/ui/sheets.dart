@@ -1631,7 +1631,7 @@ class _SettingsSheet extends StatelessWidget {
               // Developer shortcuts must not exist in a release build.
               onLongPress: kDebugMode ? () => _adminPanel(context) : null,
               child: const Text(
-                'MORTMURE v1.5.11',
+                'MORTMURE v1.6.0',
                 style: TextStyle(color: Colors.white38, fontSize: 10),
               ),
             ),

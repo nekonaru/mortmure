@@ -1,3 +1,11 @@
+## v1.6.0
+
+Your best clear is now saved, level by level.
+
+### New features
+
+- **Saved level stars.** Winning records one to three stars from the wall health you kept, and a better replay can only improve it. Cleared levels show their stars on the map and can be replayed by tapping their node, without changing your current level. Progress saves now use schema version 2, with older saves migrated safely.
+
 ## v1.5.11
 
 The optimization batch: less allocation, less work at startup, same feel at any frame rate.
