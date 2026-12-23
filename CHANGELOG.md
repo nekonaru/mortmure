@@ -1,3 +1,20 @@
+## v1.5.10
+
+The second half of the audit backlog: data, abuse guards, projectiles and CI trust.
+
+### Improvements
+
+- **Doubler per attempt.** One doubler charge is used per attempt that earned anything (win, loss or quit), not once per win, so failing runs no longer keep the x2 for free. The x2 still lasts the whole attempt.
+- **Recoverable saves.** A corrupt save is copied to `mortmure_save_v1_corrupt` before the app falls back to defaults, and every good save is kept as `mortmure_save_v1_bak`.
+- **Clock guards.** Future wheel or last-seen timestamps are pulled back to now on load, and a monotonic day marker stops the daily reward from being re-claimed by moving the clock back.
+- **Honest text.** Gem sources now say wheel, daily reward and achievements (gates never gave gems), and the QUAKE tip matches what the move does.
+- **Calibrated projectile damage.** The never-read `dmgMul` field is gone; flame, blackhole, shuriken and boomerang get the damage scale measured from their kill rates.
+- **Pinned CI.** The workflow declares `contents: read` and every action is pinned to a commit SHA.
+
+### Notes
+
+- Balance retuning is deliberately not in this release: the audit's own models disagree (the economy model says late levels are too hard, the perfect-aim bot says too loose), so it needs a real device playtest before touching the curve.
+
 ## v1.5.9
 
 The P0 and P1 batch from the second audit.

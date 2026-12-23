@@ -1,3 +1,20 @@
+## v1.5.10
+
+Separuh sisa backlog audit: data, penjaga penyalahgunaan, proyektil dan kepercayaan CI.
+
+### Peningkatan
+
+- **Doubler per percobaan.** Satu charge doubler dipakai per percobaan yang menghasilkan sesuatu (menang, kalah atau quit), bukan sekali per kemenangan, jadi run yang gagal tidak lagi memegang x2 gratis. Durasi x2 tetap sepanjang percobaan.
+- **Save yang bisa dipulihkan.** Save korup disalin ke `mortmure_save_v1_corrupt` sebelum app jatuh ke default, dan setiap save valid disimpan sebagai `mortmure_save_v1_bak`.
+- **Penjaga jam.** Timestamp roda atau last-seen di masa depan ditarik ke waktu sekarang saat load, dan penanda hari monotonik mencegah hadiah harian diklaim ulang dengan memundurkan jam.
+- **Teks jujur.** Sumber gem kini menyebut roda, hadiah harian dan pencapaian (panel kaca memang tidak pernah memberi gem), dan tip QUAKE sesuai dengan gerakannya.
+- **Damage proyektil terkalibrasi.** Field `dmgMul` yang tidak pernah dibaca dihapus; flame, blackhole, shuriken dan boomerang mendapat skala damage dari hasil ukur rasio kill mereka.
+- **CI ter-pin.** Workflow mendeklarasikan `contents: read` dan semua action di-pin ke commit SHA.
+
+### Catatan
+
+- Penyetelan balance sengaja tidak ada di rilis ini: model di audit itu sendiri saling bertentangan (model ekonomi bilang level akhir terlalu sulit, bot bidikan sempurna bilang terlalu longgar), jadi butuh playtest di perangkat nyata sebelum kurva disentuh.
+
 ## v1.5.9
 
 Batch P0 dan P1 dari audit kedua.
