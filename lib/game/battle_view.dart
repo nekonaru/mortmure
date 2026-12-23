@@ -72,6 +72,7 @@ class _BattleScreenState extends State<BattleScreen>
   ZombieType? newCard;
   final CoinSettlement _settlement = CoinSettlement();
   bool _lostThisAttempt = false;
+  bool _doublerConsumed = false;
   bool _exiting = false;
   final FrameBudgetTracker _tracker = FrameBudgetTracker();
   // Repaint drivers. The painter listens every frame, the HUD only every
@@ -145,6 +146,7 @@ class _BattleScreenState extends State<BattleScreen>
           // winLevel saved before the card was added: persist it again.
           if (cardAdded) widget.profile.save();
           if (widget.profile.haptics) HapticFeedback.mediumImpact();
+          _consumeDoubler();
         } else {
           widget.profile.grantCoins(_settlement.due(battle.coinsEarned));
           // One retry step per attempt, not one per defeat after a revive.
@@ -153,6 +155,7 @@ class _BattleScreenState extends State<BattleScreen>
             widget.profile.loseLevel(kills: battle.kills);
           }
           if (widget.profile.haptics) HapticFeedback.heavyImpact();
+          _consumeDoubler();
         }
       }
     }
@@ -180,7 +183,16 @@ class _BattleScreenState extends State<BattleScreen>
   void _exit() {
     if (_exiting) return;
     _exiting = true;
+    // Quitting after earning coins still uses the attempt's doubler charge.
+    if (battle.kills > 0) _consumeDoubler();
     widget.onExit();
+  }
+
+  // One charge per attempt, whatever ends it (win, loss or quit).
+  void _consumeDoubler() {
+    if (_doublerConsumed || !battle.doublerActive) return;
+    _doublerConsumed = true;
+    widget.profile.consumeDoubler();
   }
 
   void _pauseToggle() {
@@ -490,6 +502,7 @@ class _BattleScreenState extends State<BattleScreen>
             newCard = null;
             _settlement.reset();
             _lostThisAttempt = false;
+            _doublerConsumed = false;
           });
           // Boss music may still be playing: hand it back to the area track.
           Sound.i.music('battle_${levelSpec(widget.level).area % 8}');

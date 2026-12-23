@@ -258,6 +258,10 @@ class Battle {
   double get coinTargetX => kWidth - 80;
   double get coinTargetY => 40;
 
+  /// Snapshot of the doubler at battle start: the x2 lasts for this whole
+  /// attempt even though the charge is used up once it ends.
+  late final bool doublerActive = profile.doubler > 0;
+
   /// A quiet comeback help after a lost try: more damage on the next attempt.
   double get retryBoost =>
       profile.level == spec.level ? 1 + math.min(3, profile.retry) * 0.08 : 1;
@@ -468,7 +472,11 @@ class Battle {
       'shot_energy',
     ];
     onSound?.call(soundByClass[weapon.cls.clamp(0, 5)]);
-    final dmg = profile.weaponDps * fireInterval / _wSpec.count * retryBoost;
+    final dmg = profile.weaponDps *
+        fireInterval /
+        _wSpec.count *
+        retryBoost *
+        kindDamageScale(weapon.kind);
     final n = _wSpec.count;
     for (var i = 0; i < n; i++) {
       final o = i - (n - 1) / 2;
@@ -797,7 +805,7 @@ class Battle {
         z.coin *
         (coinBuffT > 0 ? 2 : 1) *
         (isVip ? 1.5 : 1) *
-        (profile.doubler > 0 ? 2 : 1);
+        (doublerActive ? 2 : 1);
     if (combo >= 10) coin *= 1 + math.min(1.0, combo / 100);
     coinsEarned += coin.round();
     fx.coin(z.x, z.y - z.r);

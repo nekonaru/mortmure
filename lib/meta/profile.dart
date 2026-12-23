@@ -41,6 +41,9 @@ class Profile extends ChangeNotifier {
   int totalKills = 0;
   int wins = 0;
   List<int> achievementsClaimed = [];
+  /// Highest civil day ever seen, so moving the clock back cannot re-open
+  /// the daily reward.
+  int maxSeenDay = 0;
 
   SharedPreferences? _prefs;
 
@@ -193,8 +196,16 @@ class Profile extends ChangeNotifier {
     totalKills += kills;
     if (cleared >= level) level = cleared + 1;
     if (level > bestLevel) bestLevel = level;
-    if (doubler > 0) doubler--;
     retry = 0;
+    save();
+    notifyListeners();
+  }
+
+  /// Uses up one coin doubler charge. Called once per attempt that earned
+  /// anything (win, loss or quit), not only on wins.
+  void consumeDoubler() {
+    if (doubler <= 0) return;
+    doubler--;
     save();
     notifyListeners();
   }
@@ -226,7 +237,12 @@ class Profile extends ChangeNotifier {
     return '${d.year}-${d.month}-${d.day}';
   }
 
-  bool get dailyAvailable => dailyLastDay != todayKey();
+  /// Monotonic civil day number. Ordering is what matters, not the exact
+  /// day count, so year dominates.
+  static int daySerial(DateTime d) => d.year * 400 + d.month * 31 + d.day;
+
+  bool get dailyAvailable =>
+      dailyLastDay != todayKey() && daySerial(DateTime.now()) >= maxSeenDay;
 
   /// Yesterday as a calendar date. Unlike subtracting 24 hours, this stays
   /// correct across daylight saving transitions.
@@ -262,6 +278,7 @@ class Profile extends ChangeNotifier {
     final reward = dailyRewards[dailyStreak];
     dailyStreak = (dailyStreak + 1) % 7;
     dailyLastDay = todayKey(today);
+    maxSeenDay = math.max(maxSeenDay, daySerial(today));
     final income = killCoins(level).clamp(10, 1e9).round();
     if (reward.containsKey('coins')) coins += income * reward['coins']!;
     if (reward.containsKey('gems')) gems += reward['gems']!;
@@ -361,6 +378,7 @@ class Profile extends ChangeNotifier {
     'totalKills': totalKills,
     'wins': wins,
     'achievementsClaimed': achievementsClaimed,
+    'maxSeenDay': maxSeenDay,
   };
 
   void applyJson(Map<String, Object?> j) {
@@ -397,6 +415,7 @@ class Profile extends ChangeNotifier {
     final nIntroSeen = j['introSeen'] as bool? ?? false;
     final nTotalKills = nonNegative(j['totalKills']);
     final nWins = nonNegative(j['wins']);
+    final nMaxSeenDay = nonNegative(j['maxSeenDay']);
     // Unknown indexes are dropped, never clamped: a clamp would mark the
     // last achievement as claimed by mistake.
     final nAchievements = ((j['achievementsClaimed'] as List?) ?? [])
@@ -434,6 +453,7 @@ class Profile extends ChangeNotifier {
     introSeen = nIntroSeen;
     totalKills = nTotalKills;
     wins = nWins;
+    maxSeenDay = nMaxSeenDay;
     achievementsClaimed = nAchievements;
   }
 
@@ -443,10 +463,22 @@ class Profile extends ChangeNotifier {
     if (raw != null) {
       try {
         applyJson(jsonDecode(raw) as Map<String, Object?>);
+        // Keep the last good save so a later corruption can be recovered.
+        _prefs?.setString('${_key}_bak', raw);
       } catch (_) {
-        // A broken save should never block the app: start fresh.
+        // A broken save should never block the app: start fresh, but keep
+        // the raw string for recovery instead of overwriting it forever.
+        _prefs?.setString('${_key}_corrupt', raw);
       }
     }
+    // A clock rolled forward can leave future timestamps that would lock
+    // the wheel (and offline math) for a long time: pull them back to now.
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (wheelFreeAt > now) wheelFreeAt = now;
+    if (lastSeen > now) lastSeen = now;
+    // Re-claiming the daily reward by moving the clock back is a single
+    // player exploit, but a monotonic day marker costs nothing.
+    maxSeenDay = math.max(maxSeenDay, daySerial(DateTime.now()));
     notifyListeners();
   }
 
@@ -484,6 +516,7 @@ class Profile extends ChangeNotifier {
     totalKills = 0;
     wins = 0;
     achievementsClaimed = [];
+    maxSeenDay = 0;
     await _prefs?.remove(_key);
     notifyListeners();
   }
