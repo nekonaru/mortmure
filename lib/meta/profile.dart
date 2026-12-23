@@ -52,26 +52,29 @@ class Profile extends ChangeNotifier {
   // ---------- boss collection ----------
   bool bossDiscovered(int index) => bestLevel >= bossLevelForIndex(index);
   bool bossDefeated(int index) => bestLevel > bossLevelForIndex(index);
-  int get bossesDiscovered => List<int>.generate(kBosses.length, (i) => i).where(bossDiscovered).length;
-  int get bossesDefeated => List<int>.generate(kBosses.length, (i) => i).where(bossDefeated).length;
+  int get bossesDiscovered =>
+      List<int>.generate(kBosses.length, (i) => i).where(bossDiscovered).length;
+  int get bossesDefeated =>
+      List<int>.generate(kBosses.length, (i) => i).where(bossDefeated).length;
   Skin get skinData => kSkins[skin.clamp(0, kSkins.length - 1)];
 
   // ---------- achievements ----------
   /// Current value of the stat an achievement counts.
   int statValue(String stat) => switch (stat) {
-        'kills' => totalKills,
-        'wins' => wins,
-        'level' => bestLevel,
-        'bosses' => bossesDefeated,
-        _ => 0,
-      };
+    'kills' => totalKills,
+    'wins' => wins,
+    'level' => bestLevel,
+    'bosses' => bossesDefeated,
+    _ => 0,
+  };
 
   bool achievementDone(int index) =>
       statValue(kAchievements[index].stat) >= kAchievements[index].target;
 
   bool achievementClaimed(int index) => achievementsClaimed.contains(index);
 
-  bool achievementClaimable(int index) => achievementDone(index) && !achievementClaimed(index);
+  bool achievementClaimable(int index) =>
+      achievementDone(index) && !achievementClaimed(index);
 
   /// Claims an achievement once. Returns false when it is not ready.
   bool claimAchievement(int index) {
@@ -98,10 +101,10 @@ class Profile extends ChangeNotifier {
   }
 
   int trackLevel(Track t) => switch (t) {
-        Track.weapon => weaponTrack,
-        Track.wall => wallTrack,
-        Track.turret => turretTrack,
-      };
+    Track.weapon => weaponTrack,
+    Track.wall => wallTrack,
+    Track.turret => turretTrack,
+  };
 
   /// Expected coins from clearing a level once (kills only).
   static double killCoins(int level) {
@@ -331,34 +334,34 @@ class Profile extends ChangeNotifier {
   static const int schemaVersion = 1;
 
   Map<String, Object?> toJson() => {
-        'schema': schemaVersion,
-        'coins': coins,
-        'gems': gems,
-        'level': level,
-        'bestLevel': bestLevel,
-        'weaponTrack': weaponTrack,
-        'wallTrack': wallTrack,
-        'turretTrack': turretTrack,
-        'skin': skin,
-        'ownedSkins': ownedSkins,
-        'sound': sound,
-        'music': music,
-        'haptics': haptics,
-        'tutorialDone': tutorialDone,
-        'reminders': reminders,
-        'dailyStreak': dailyStreak,
-        'dailyLastDay': dailyLastDay,
-        'wheelFreeAt': wheelFreeAt,
-        'lastSeen': lastSeen,
-        'retry': retry,
-        'doubler': doubler,
-        'vipUntil': vipUntil,
-        'seenCards': seenCards,
-        'introSeen': introSeen,
-        'totalKills': totalKills,
-        'wins': wins,
-        'achievementsClaimed': achievementsClaimed,
-      };
+    'schema': schemaVersion,
+    'coins': coins,
+    'gems': gems,
+    'level': level,
+    'bestLevel': bestLevel,
+    'weaponTrack': weaponTrack,
+    'wallTrack': wallTrack,
+    'turretTrack': turretTrack,
+    'skin': skin,
+    'ownedSkins': ownedSkins,
+    'sound': sound,
+    'music': music,
+    'haptics': haptics,
+    'tutorialDone': tutorialDone,
+    'reminders': reminders,
+    'dailyStreak': dailyStreak,
+    'dailyLastDay': dailyLastDay,
+    'wheelFreeAt': wheelFreeAt,
+    'lastSeen': lastSeen,
+    'retry': retry,
+    'doubler': doubler,
+    'vipUntil': vipUntil,
+    'seenCards': seenCards,
+    'introSeen': introSeen,
+    'totalKills': totalKills,
+    'wins': wins,
+    'achievementsClaimed': achievementsClaimed,
+  };
 
   void applyJson(Map<String, Object?> j) {
     int nonNegative(Object? v) => ((v as num?)?.toInt() ?? 0).clamp(0, 1 << 52);
@@ -372,7 +375,9 @@ class Profile extends ChangeNotifier {
     final nWallTrack = nonNegative(j['wallTrack']);
     final nTurretTrack = nonNegative(j['turretTrack']);
     var nSkin = nonNegative(j['skin']);
-    var nOwnedSkins = ((j['ownedSkins'] as List?) ?? [0]).map((e) => ((e as num).toInt()).clamp(0, kSkins.length - 1).toInt()).toList();
+    var nOwnedSkins = ((j['ownedSkins'] as List?) ?? [0])
+        .map((e) => ((e as num).toInt()).clamp(0, kSkins.length - 1).toInt())
+        .toList();
     if (nOwnedSkins.isEmpty) nOwnedSkins = [0];
     final nSound = j['sound'] as bool? ?? true;
     final nMusic = j['music'] as bool? ?? true;
@@ -386,15 +391,22 @@ class Profile extends ChangeNotifier {
     final nRetry = nonNegative(j['retry']);
     final nDoubler = nonNegative(j['doubler']);
     final nVipUntil = nonNegative(j['vipUntil']);
-    final nSeenCards = ((j['seenCards'] as List?) ?? []).map((e) => (e as num).toInt()).toList();
+    final nSeenCards = ((j['seenCards'] as List?) ?? [])
+        .map((e) => (e as num).toInt())
+        .toList();
     final nIntroSeen = j['introSeen'] as bool? ?? false;
     final nTotalKills = nonNegative(j['totalKills']);
     final nWins = nonNegative(j['wins']);
+    // Unknown indexes are dropped, never clamped: a clamp would mark the
+    // last achievement as claimed by mistake.
     final nAchievements = ((j['achievementsClaimed'] as List?) ?? [])
-        .map((e) => (e as num).toInt().clamp(0, kAchievements.length - 1).toInt())
+        .map((e) => (e as num).toInt())
+        .where((i) => i >= 0 && i < kAchievements.length)
         .toSet()
         .toList();
-    if (nSkin >= kSkins.length || !nOwnedSkins.contains(nSkin)) nSkin = nOwnedSkins.first;
+    if (nSkin >= kSkins.length || !nOwnedSkins.contains(nSkin)) {
+      nSkin = nOwnedSkins.first;
+    }
 
     // Commit only after every field parsed successfully.
     coins = nCoins;
@@ -467,6 +479,8 @@ class Profile extends ChangeNotifier {
     vipUntil = 0;
     seenCards = [];
     introSeen = false;
+    tutorialDone = false;
+    lastSeen = 0;
     totalKills = 0;
     wins = 0;
     achievementsClaimed = [];
