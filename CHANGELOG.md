@@ -1,3 +1,23 @@
+## v1.5.9
+
+The P0 and P1 batch from the second audit.
+
+### Bug fixes
+
+- **Charging boss stays on screen.** A boss charge is now stopped at the wall, so it can no longer sink below it and grind the wall while every shot misses.
+- **Boomerangs and shurikens come back.** Returning shots turn around at range (or at the horizon) and home in on the soldier, and can hit the same zombie again on the way back.
+- **Wheel lands the real prize.** The pointer no longer rotates with the wheel, and the final angle is computed from the won segment instead of a random value.
+- **Map music after resume.** The map no longer resyncs music or opens the offline dialog while a battle is on top of it.
+- **Music in the background.** Music pauses when the app leaves the foreground and resumes on return, and a slow music synthesis can no longer overwrite a newer track choice.
+- **Boss music after retry.** RETRY plays the area battle track again.
+- **Correct lore reveals.** Zombies show up by their own unlock area (the list is not ordered), and bosses use the same discovery rule as the collection.
+- **PLAY button overlap.** The zigzag offset moves the whole level row, so the level node never slides under PLAY.
+- **New card survives a restart.** The seen card is saved after it is added.
+- **Boss progress bar.** It reaches 100% once the boss has spawned.
+- **Nuke vs bomber.** A bomber killed by a nuke no longer damages the wall on death.
+- **Coin flyers** now fly to the coin counter at the top right.
+- **Inline sheet notices.** Purchase errors inside the store and skins sheets are shown in the sheet, not as a hidden SnackBar behind it.
+
 ## v1.5.8
 
 Your lifetime numbers finally have a home.

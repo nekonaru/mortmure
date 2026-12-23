@@ -1,3 +1,23 @@
+## v1.5.9
+
+Batch P0 dan P1 dari audit kedua.
+
+### Perbaikan bug
+
+- **Boss charge tetap di layar.** Charge boss kini berhenti di tembok, jadi tidak bisa tenggelam di bawahnya dan menggerus tembok sementara semua tembakan meleset.
+- **Boomerang dan shuriken kembali.** Peluru returning berbalik di jangkauan (atau di horizon) lalu mengejar prajurit, dan bisa mengenai zombie yang sama lagi saat kembali.
+- **Roda berhenti di hadiah sebenarnya.** Pointer tidak lagi ikut berputar, dan sudut akhir dihitung dari segmen yang menang, bukan nilai acak.
+- **Musik peta setelah resume.** Peta tidak lagi menyinkronkan musik atau membuka dialog offline saat battle sedang di atasnya.
+- **Musik di background.** Musik berhenti saat app meninggalkan foreground dan lanjut saat kembali, dan sintesis musik yang lambat tidak bisa lagi menimpa pilihan track yang lebih baru.
+- **Musik boss setelah retry.** RETRY memutar lagi trek battle area.
+- **Lore terbuka dengan benar.** Zombie muncul sesuai area unlock-nya sendiri (daftarnya tidak urut), dan boss memakai aturan discovery yang sama dengan koleksi.
+- **Tombol PLAY tertimpa.** Offset zigzag kini menggeser seluruh baris level, jadi node level tidak pernah menyelip di bawah PLAY.
+- **Kartu baru selamat dari restart.** Kartu yang terlihat disimpan setelah ditambahkan.
+- **Progress bar boss.** Mencapai 100% begitu boss muncul.
+- **Nuke vs bomber.** Bomber yang mati oleh nuke tidak lagi melukai tembok saat mati.
+- **Coin flyer** kini terbang ke penghitung koin di kanan atas.
+- **Pesan inline di sheet.** Error pembelian di sheet store dan skin ditampilkan di dalam sheet, bukan SnackBar tersembunyi di belakangnya.
+
 ## v1.5.8
 
 Angka seumur hidupmu akhirnya punya tempat.
