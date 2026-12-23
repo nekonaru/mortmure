@@ -10,7 +10,6 @@ class WeaponKind {
     required this.radius,
     this.pierce = 1,
     this.explodeRadius = 0,
-    this.dmgMul = 1,
     this.rangeMul = 1,
     this.spread = 0.08,
     this.count = 1,
@@ -20,7 +19,6 @@ class WeaponKind {
   final double radius; // hit radius in game units
   final int pierce;
   final double explodeRadius;
-  final double dmgMul;
   final double rangeMul;
   final double spread;
   final int count;
@@ -33,15 +31,15 @@ const Map<String, WeaponKind> kKinds = {
   'spear': WeaponKind(behavior: ShotBehavior.pierce, speed: 520, radius: 5, pierce: 3),
   'bolt': WeaponKind(behavior: ShotBehavior.pierce, speed: 640, radius: 4, pierce: 2),
   'flame': WeaponKind(behavior: ShotBehavior.flame, speed: 300, radius: 8, rangeMul: 0.55, spread: 0.2),
-  'rocket': WeaponKind(behavior: ShotBehavior.explode, speed: 460, radius: 7, explodeRadius: 42, dmgMul: 1.6),
-  'grenade': WeaponKind(behavior: ShotBehavior.explode, speed: 360, radius: 8, explodeRadius: 58, dmgMul: 1.4),
-  'blackhole': WeaponKind(behavior: ShotBehavior.gravity, speed: 260, radius: 10, dmgMul: 0.4, rangeMul: 0.7),
-  'laser': WeaponKind(behavior: ShotBehavior.beam, speed: 1000, radius: 3, pierce: 9, dmgMul: 0.85),
-  'rail': WeaponKind(behavior: ShotBehavior.pierce, speed: 1300, radius: 3, pierce: 9, dmgMul: 1.2),
-  'ion': WeaponKind(behavior: ShotBehavior.chain, speed: 900, radius: 5, dmgMul: 1.1),
+  'rocket': WeaponKind(behavior: ShotBehavior.explode, speed: 460, radius: 7, explodeRadius: 42),
+  'grenade': WeaponKind(behavior: ShotBehavior.explode, speed: 360, radius: 8, explodeRadius: 58),
+  'blackhole': WeaponKind(behavior: ShotBehavior.gravity, speed: 260, radius: 10, rangeMul: 0.7),
+  'laser': WeaponKind(behavior: ShotBehavior.beam, speed: 1000, radius: 3, pierce: 9),
+  'rail': WeaponKind(behavior: ShotBehavior.pierce, speed: 1300, radius: 3, pierce: 9),
+  'ion': WeaponKind(behavior: ShotBehavior.chain, speed: 900, radius: 5),
   'shuriken': WeaponKind(behavior: ShotBehavior.returning, speed: 500, radius: 5, pierce: 2),
-  'slug': WeaponKind(behavior: ShotBehavior.straight, speed: 700, radius: 6, dmgMul: 1.3),
-  'acid': WeaponKind(behavior: ShotBehavior.explode, speed: 400, radius: 6, explodeRadius: 34, dmgMul: 1.1),
+  'slug': WeaponKind(behavior: ShotBehavior.straight, speed: 700, radius: 6),
+  'acid': WeaponKind(behavior: ShotBehavior.explode, speed: 400, radius: 6, explodeRadius: 34),
 };
 
 class Weapon {
@@ -62,6 +60,18 @@ class Weapon {
 
   WeaponKind get spec => kKinds[kind]!;
 }
+
+/// Per-kind damage scale, tuned from measured kill rates so every projectile
+/// kind lands in a similar band instead of some being half as effective.
+/// Kinds not listed are neutral.
+const Map<String, double> kKindDamageScale = {
+  'flame': 1.35, // short range, low kill rate
+  'blackhole': 1.3, // slow gravity well
+  'shuriken': 1.15, // returning weapons need the extra bit
+  'boomerang': 1.15,
+};
+
+double kindDamageScale(String kind) => kKindDamageScale[kind] ?? 1.0;
 
 const List<Weapon> kWeapons = [
   Weapon(name: 'RUSTY SLING', kind: 'rock', color: Color(0xFFB08968), cls: 0),

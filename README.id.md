@@ -90,7 +90,7 @@
 
 | Fitur | Deskripsi |
 |-------|-----------|
-| **Koin dan gem** | Koin dari kill dan level selesai, gem dari roda, hadiah harian dan panel kaca |
+| **Koin dan gem** | Koin dari kill dan level selesai, gem dari roda, hadiah harian dan pencapaian |
 | **Hadiah harian 7 hari** | Streak yang membayar koin sesuai pemasukan dan gem |
 | **Roda keberuntungan** | Spin gratis setiap 4 jam, atau 5 gem untuk spin tambahan |
 | **Penghasilan offline** | Koin terkumpul saat kamu pergi, hingga 2 jam |

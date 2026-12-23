@@ -320,7 +320,7 @@ class _StoreSheetState extends State<_StoreSheet> {
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Gem purchases are not connected in this build. Earn gems from the wheel, daily reward and gates.',
+                      'Gem purchases are not connected in this build. Earn gems from the wheel, daily reward and achievements.',
                       style: TextStyle(color: Colors.white38, fontSize: 10),
                     ),
                   ),
@@ -1631,7 +1631,7 @@ class _SettingsSheet extends StatelessWidget {
               // Developer shortcuts must not exist in a release build.
               onLongPress: kDebugMode ? () => _adminPanel(context) : null,
               child: const Text(
-                'MORTMURE v1.5.9',
+                'MORTMURE v1.5.10',
                 style: TextStyle(color: Colors.white38, fontSize: 10),
               ),
             ),

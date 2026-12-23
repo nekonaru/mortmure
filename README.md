@@ -90,7 +90,7 @@
 
 | Feature | Description |
 |---------|-------------|
-| **Coins and gems** | Coins from kills and clears, gems from the wheel, the daily reward and glass gates |
+| **Coins and gems** | Coins from kills and clears, gems from the wheel, the daily reward and achievements |
 | **7 day daily reward** | A streak that pays income-scaled coins and gems |
 | **Lucky wheel** | A free spin every 4 hours, or 5 gems for an extra one |
 | **Offline earnings** | Coins collect while you are away, up to 2 hours |

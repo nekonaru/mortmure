@@ -98,7 +98,7 @@ const Map<String, BossMove> kBossMoves = {
   'summon': BossMove('summon', 'SUMMON', 'Clear the minions fast, the boss heals while they live.'),
   'shell': BossMove('shell', 'ARMOR SHELL', 'Stop firing for a moment and it opens up.'),
   'rage': BossMove('rage', 'RAGE', 'It speeds up when low. Finish it quickly.'),
-  'quake': BossMove('quake', 'QUAKE', 'Hop between the cracks, they telegraph first.'),
+  'quake': BossMove('quake', 'QUAKE', 'It pounds the ground and the wall takes a chunk. Kill it fast.'),
   'dash': BossMove('dash', 'SIDE DASH', 'Track it with your thumb, it bounces off the edges.'),
   'regen': BossMove('regen', 'REGEN', 'Burst it down, chip damage is healed.'),
   'slam': BossMove('slam', 'WALL SLAM', 'The wall takes a big hit. Kill it before it winds up again.'),
