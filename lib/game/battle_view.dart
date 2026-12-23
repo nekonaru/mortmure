@@ -95,7 +95,8 @@ class _BattleScreenState extends State<BattleScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Leaving the app pauses the fight, so coming back never drops the
     // player into a live battle blind.
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
       _pause();
     }
   }
@@ -132,13 +133,17 @@ class _BattleScreenState extends State<BattleScreen>
             _settlement.due(battle.coinsEarned + battle.winBonus),
           );
           widget.profile.winLevel(widget.level, kills: battle.kills);
+          var cardAdded = false;
           for (final type in levelSpec(widget.level).typesForCard) {
             if (!widget.profile.seenCards.contains(type)) {
               widget.profile.seenCards.add(type);
               newCard = kZombies[type];
+              cardAdded = true;
               break;
             }
           }
+          // winLevel saved before the card was added: persist it again.
+          if (cardAdded) widget.profile.save();
           if (widget.profile.haptics) HapticFeedback.mediumImpact();
         } else {
           widget.profile.grantCoins(_settlement.due(battle.coinsEarned));
@@ -313,11 +318,16 @@ class _BattleScreenState extends State<BattleScreen>
                       // At least a 48 dp tap target, while the pill itself
                       // keeps its compact look.
                       child: Container(
-                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
                         alignment: Alignment.center,
                         // The glyph is decorative: the label above is the
                         // only thing a screen reader should say.
-                        child: ExcludeSemantics(child: _pill('II', const Color(0xFF495057))),
+                        child: ExcludeSemantics(
+                          child: _pill('II', const Color(0xFF495057)),
+                        ),
                       ),
                     ),
                   ),
@@ -481,6 +491,8 @@ class _BattleScreenState extends State<BattleScreen>
             _settlement.reset();
             _lostThisAttempt = false;
           });
+          // Boss music may still be playing: hand it back to the area track.
+          Sound.i.music('battle_${levelSpec(widget.level).area % 8}');
         }),
         const SizedBox(height: 8),
         _button('GIVE UP', const Color(0xFF495057), _exit),
@@ -652,7 +664,11 @@ class _BattlePainter extends CustomPainter {
         // Bound the layer to the zombie instead of the whole screen:
         // a full-screen saveLayer per phasing zombie is GPU murder.
         canvas.saveLayer(
-          Rect.fromCenter(center: Offset(z.x, z.y - z.r * 1.5), width: z.r * 8, height: z.r * 8),
+          Rect.fromCenter(
+            center: Offset(z.x, z.y - z.r * 1.5),
+            width: z.r * 8,
+            height: z.r * 8,
+          ),
           _cfg(const Color(0xFFFFFFFF).withValues(alpha: vis)),
         );
       }

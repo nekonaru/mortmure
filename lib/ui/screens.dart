@@ -55,6 +55,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
+    // A battle screen can be on top of the map: it owns the music and the
+    // pause, so the map must not resync music or pop the offline dialog.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
     // Coming back after hours in the background earns offline coins too,
     // not only a cold start. The pause handler already stamped lastSeen.
     _offlineShown = false;
@@ -94,32 +97,48 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         builder: (_) => PopScope(
           canPop: false,
           child: Dialog(
-          backgroundColor: kPanel,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.bedtime, color: kGem, size: 40),
-                const SizedBox(height: 8),
-                const Text('WELCOME BACK', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
-                const SizedBox(height: 6),
-                Text('The horde kept coming while you were away.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
-                const SizedBox(height: 12),
-                ChunkyButton(
-                  label: 'CLAIM $coins COINS',
-                  color: kGold,
-                  onTap: () {
-                    Sound.i.play('coin');
-                    p.grantCoins(coins);
-                    Navigator.of(context).pop();
-                  },
-                ),
-              ],
+            backgroundColor: kPanel,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.bedtime, color: kGem, size: 40),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'WELCOME BACK',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 18,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'The horde kept coming while you were away.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.7),
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ChunkyButton(
+                    label: 'CLAIM $coins COINS',
+                    color: kGold,
+                    onTap: () {
+                      Sound.i.play('coin');
+                      p.grantCoins(coins);
+                      Navigator.of(context).pop();
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
         ),
       );
     }
@@ -128,13 +147,21 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   void _play() {
     p.tutorialDone = true;
     p.save();
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => BattleScreen(profile: p, level: p.level, onExit: () => Navigator.of(context).pop()),
-    )).then((_) {
-      // Battle music must hand back to the menu track for the (possibly
-      // new) area when the player returns to the map.
-      if (mounted) _syncMusic();
-    });
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => BattleScreen(
+              profile: p,
+              level: p.level,
+              onExit: () => Navigator.of(context).pop(),
+            ),
+          ),
+        )
+        .then((_) {
+          // Battle music must hand back to the menu track for the (possibly
+          // new) area when the player returns to the map.
+          if (mounted) _syncMusic();
+        });
   }
 
   @override
@@ -177,17 +204,36 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         children: [
           Text(
             'MORTMURE',
-            style: TextStyle(fontFamily: 'Luckiest', color: Colors.white, fontSize: 22, letterSpacing: 2, shadows: [Shadow(color: theme.accent.withValues(alpha: 0.8), blurRadius: 10)]),
+            style: TextStyle(
+              fontFamily: 'Luckiest',
+              color: Colors.white,
+              fontSize: 22,
+              letterSpacing: 2,
+              shadows: [
+                Shadow(
+                  color: theme.accent.withValues(alpha: 0.8),
+                  blurRadius: 10,
+                ),
+              ],
+            ),
           ),
           const Spacer(),
-          CurrencyChip(icon: Icons.monetization_on, value: p.coins, color: kGold),
+          CurrencyChip(
+            icon: Icons.monetization_on,
+            value: p.coins,
+            color: kGold,
+          ),
           const SizedBox(width: 6),
           CurrencyChip(icon: Icons.diamond, value: p.gems, color: kGem),
           const SizedBox(width: 6),
           Stack(
             clipBehavior: Clip.none,
             children: [
-              _roundBtn(Icons.emoji_events, () => showAchievements(context, p), label: 'Achievements'),
+              _roundBtn(
+                Icons.emoji_events,
+                () => showAchievements(context, p),
+                label: 'Achievements',
+              ),
               if (p.hasClaimableAchievements)
                 Positioned(
                   right: -2,
@@ -206,7 +252,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             ],
           ),
           const SizedBox(width: 6),
-          _roundBtn(Icons.settings, () => showSettings(context, p), label: 'Settings'),
+          _roundBtn(
+            Icons.settings,
+            () => showSettings(context, p),
+            label: 'Settings',
+          ),
         ],
       ),
     );
@@ -221,7 +271,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         child: Container(
           width: 34,
           height: 34,
-          decoration: BoxDecoration(color: kPanel2, shape: BoxShape.circle, border: Border.all(color: Colors.white24)),
+          decoration: BoxDecoration(
+            color: kPanel2,
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white24),
+          ),
           child: Icon(icon, color: Colors.white70, size: 18),
         ),
       ),
@@ -236,12 +290,21 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         children: [
           Text(
             'AREA ${spec.area + 1}  ${spec.theme.name}',
-            style: TextStyle(color: spec.theme.accent, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 1.5),
+            style: TextStyle(
+              color: spec.theme.accent,
+              fontWeight: FontWeight.w900,
+              fontSize: 11,
+              letterSpacing: 1.5,
+            ),
           ),
           const Spacer(),
           Text(
             'LV ${p.level}',
-            style: const TextStyle(color: Colors.white54, fontWeight: FontWeight.w800, fontSize: 11),
+            style: const TextStyle(
+              color: Colors.white54,
+              fontWeight: FontWeight.w800,
+              fontSize: 11,
+            ),
           ),
         ],
       ),
@@ -264,19 +327,26 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         final offset = side * (i % 3) * 28;
         return SizedBox(
           height: boss ? 92 : 66,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Transform.translate(
-                offset: Offset(offset + 90, 0),
-                child: GestureDetector(
+          // Shift the whole row (node and PLAY together) so the zigzag
+          // never slides the node under the PLAY button.
+          child: Transform.translate(
+            offset: Offset(offset, 0),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                GestureDetector(
                   onTap: current
                       ? _play
                       : (locked
-                          ? () => ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Clear the levels before it first.'), duration: Duration(seconds: 1)),
+                            ? () => ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Clear the levels before it first.',
+                                  ),
+                                  duration: Duration(seconds: 1),
+                                ),
                               )
-                          : null),
+                            : null),
                   child: Container(
                     width: boss ? 64 : 46,
                     height: boss ? 64 : 46,
@@ -285,46 +355,78 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       color: done
                           ? kGreen.withValues(alpha: 0.25)
                           : current
-                              ? theme.accent
-                              : kPanel2.withValues(alpha: locked ? 0.5 : 0.9),
+                          ? theme.accent
+                          : kPanel2.withValues(alpha: locked ? 0.5 : 0.9),
                       border: Border.all(
-                        color: done ? kGreen : (current ? Colors.white : (boss ? kRed : Colors.white24)),
+                        color: done
+                            ? kGreen
+                            : (current
+                                  ? Colors.white
+                                  : (boss ? kRed : Colors.white24)),
                         width: current ? 3 : 2,
                       ),
                       boxShadow: current
-                          ? [BoxShadow(color: theme.accent.withValues(alpha: 0.7), blurRadius: 16)]
+                          ? [
+                              BoxShadow(
+                                color: theme.accent.withValues(alpha: 0.7),
+                                blurRadius: 16,
+                              ),
+                            ]
                           : null,
                     ),
                     child: Center(
                       child: done
                           ? const Icon(Icons.check, color: kGreen, size: 22)
                           : boss
-                              ? const Icon(Icons.warning_rounded, color: kRed, size: 26)
-                              : Text(
-                                  '$lvl',
-                                  style: TextStyle(
-                                    color: locked ? Colors.white38 : Colors.white,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 14,
-                                  ),
-                                ),
+                          ? const Icon(
+                              Icons.warning_rounded,
+                              color: kRed,
+                              size: 26,
+                            )
+                          : Text(
+                              '$lvl',
+                              style: TextStyle(
+                                color: locked ? Colors.white38 : Colors.white,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 14,
+                              ),
+                            ),
                     ),
                   ),
                 ),
-              ),
-              if (current)
-                Padding(
-                  padding: const EdgeInsets.only(left: 10),
-                  child: GestureDetector(
-                    onTap: _play,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: kGreen.withValues(alpha: 0.5), blurRadius: 12)]),
-                      child: const Text('PLAY', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                if (current)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 10),
+                    child: GestureDetector(
+                      onTap: _play,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: kGreen,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: kGreen.withValues(alpha: 0.5),
+                              blurRadius: 12,
+                            ),
+                          ],
+                        ),
+                        child: const Text(
+                          'PLAY',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.5,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -342,20 +444,39 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             children: [
               _toolBtn(Icons.storefront, 'STORE', () => showStore(context, p)),
               _toolBtn(Icons.casino, 'WHEEL', () => showWheel(context, p)),
-              _toolBtn(Icons.card_giftcard, 'DAILY', () => showDaily(context, p)),
+              _toolBtn(
+                Icons.card_giftcard,
+                'DAILY',
+                () => showDaily(context, p),
+              ),
               _toolBtn(Icons.person, 'SKINS', () => showSkins(context, p)),
-              _toolBtn(Icons.warning_rounded, 'BOSSES', () => showBossCollection(context, p)),
+              _toolBtn(
+                Icons.warning_rounded,
+                'BOSSES',
+                () => showBossCollection(context, p),
+              ),
               _toolBtn(Icons.menu_book, 'LORE', () => showLore(context, p)),
             ],
           ),
           const SizedBox(height: 6),
           Row(
             children: [
-              Expanded(child: _upgrade(Track.weapon, weapon.name, Icons.gps_fixed, kRed)),
+              Expanded(
+                child: _upgrade(
+                  Track.weapon,
+                  weapon.name,
+                  Icons.gps_fixed,
+                  kRed,
+                ),
+              ),
               const SizedBox(width: 6),
-              Expanded(child: _upgrade(Track.wall, 'WALL', Icons.shield, kBlue)),
+              Expanded(
+                child: _upgrade(Track.wall, 'WALL', Icons.shield, kBlue),
+              ),
               const SizedBox(width: 6),
-              Expanded(child: _upgrade(Track.turret, 'TURRET', Icons.adjust, kPurple)),
+              Expanded(
+                child: _upgrade(Track.turret, 'TURRET', Icons.adjust, kPurple),
+              ),
             ],
           ),
         ],
@@ -377,11 +498,23 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             Container(
               width: 44,
               height: 40,
-              decoration: BoxDecoration(color: kPanel2, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white12)),
+              decoration: BoxDecoration(
+                color: kPanel2,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.white12),
+              ),
               child: Icon(icon, color: Colors.white70, size: 20),
             ),
             const SizedBox(height: 2),
-            Text(label, style: const TextStyle(color: Colors.white54, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white54,
+                fontSize: 8,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.5,
+              ),
+            ),
           ],
         ),
       ),
@@ -389,14 +522,14 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   }
 
   static String _toolLabel(String label) => switch (label) {
-        'STORE' => 'Store',
-        'WHEEL' => 'Lucky wheel',
-        'DAILY' => 'Daily reward',
-        'SKINS' => 'Skins',
-        'BOSSES' => 'Boss collection',
-        'LORE' => 'Lore',
-        _ => label,
-      };
+    'STORE' => 'Store',
+    'WHEEL' => 'Lucky wheel',
+    'DAILY' => 'Daily reward',
+    'SKINS' => 'Skins',
+    'BOSSES' => 'Boss collection',
+    'LORE' => 'Lore',
+    _ => label,
+  };
 
   Widget _upgrade(Track track, String name, IconData icon, Color color) {
     final level = p.trackLevel(track);
@@ -406,9 +539,19 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       onTap: () {
         if (p.buy(track)) {
           Sound.i.play('buy');
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$name UPGRADED'), duration: const Duration(milliseconds: 700)));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('$name UPGRADED'),
+              duration: const Duration(milliseconds: 700),
+            ),
+          );
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Not enough coins'), duration: Duration(milliseconds: 900)));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Not enough coins'),
+              duration: Duration(milliseconds: 900),
+            ),
+          );
         }
       },
       child: Container(
@@ -416,7 +559,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         decoration: BoxDecoration(
           color: can ? kPanel2 : kPanel2.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: can ? color.withValues(alpha: 0.7) : Colors.white12),
+          border: Border.all(
+            color: can ? color.withValues(alpha: 0.7) : Colors.white12,
+          ),
         ),
         child: Column(
           children: [
@@ -426,21 +571,44 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 Icon(icon, color: can ? color : Colors.white30, size: 14),
                 const SizedBox(width: 3),
                 Flexible(
-                  child: Text(name, overflow: TextOverflow.ellipsis, style: TextStyle(color: can ? Colors.white : Colors.white38, fontWeight: FontWeight.w900, fontSize: 9)),
+                  child: Text(
+                    name,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: can ? Colors.white : Colors.white38,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 9,
+                    ),
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 2),
-            Text('LV $level', style: TextStyle(color: Colors.white.withValues(alpha: can ? 0.6 : 0.3), fontSize: 8, fontWeight: FontWeight.w700)),
+            Text(
+              'LV $level',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: can ? 0.6 : 0.3),
+                fontSize: 8,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             const SizedBox(height: 2),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.monetization_on, size: 11, color: can ? kGold : Colors.white30),
+                Icon(
+                  Icons.monetization_on,
+                  size: 11,
+                  color: can ? kGold : Colors.white30,
+                ),
                 const SizedBox(width: 2),
                 Text(
                   '$cost',
-                  style: TextStyle(color: can ? kGold : Colors.white30, fontWeight: FontWeight.w900, fontSize: 11),
+                  style: TextStyle(
+                    color: can ? kGold : Colors.white30,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 11,
+                  ),
                 ),
               ],
             ),
