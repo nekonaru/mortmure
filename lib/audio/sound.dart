@@ -36,10 +36,16 @@ class Sound {
     try {
       // Mix with whatever the player is listening to instead of taking
       // audio focus and pausing their music.
-      await AudioPlayer.global.setAudioContext(AudioContext(
-        android: const AudioContextAndroid(audioFocus: AndroidAudioFocus.none),
-        iOS: AudioContextIOS(options: const {AVAudioSessionOptions.mixWithOthers}),
-      ));
+      await AudioPlayer.global.setAudioContext(
+        AudioContext(
+          android: const AudioContextAndroid(
+            audioFocus: AndroidAudioFocus.none,
+          ),
+          iOS: AudioContextIOS(
+            options: const {AVAudioSessionOptions.mixWithOthers},
+          ),
+        ),
+      );
     } catch (_) {
       // Audio must never break the game.
     }
@@ -79,7 +85,9 @@ class Sound {
     if (p == null || p.music == _musicOn) return;
     _musicOn = p.music;
     if (!p.music) {
-      unawaited(_musicPlayer?.stop().catchError((_) {}) ?? Future<void>.value());
+      unawaited(
+        _musicPlayer?.stop().catchError((_) {}) ?? Future<void>.value(),
+      );
     } else {
       final track = _musicTrack;
       if (track != null) unawaited(music(track));
@@ -101,6 +109,9 @@ class Sound {
     if (bytes == null) {
       bytes = await Isolate.run<Uint8List>(() => _musicBytes(track));
       _cache['music_$track'] = bytes;
+      // The player may have changed track or disabled music while the
+      // isolate was synthesizing: never overwrite the newer choice.
+      if (_musicTrack != track || !p.music) return;
     }
     try {
       await _musicPlayer!.stop();
@@ -114,6 +125,21 @@ class Sound {
     _musicTrack = null;
     try {
       await _musicPlayer?.stop();
+    } catch (_) {}
+  }
+
+  /// Silences music while the app is in the background, keeping the track
+  /// so [resumeMusic] can bring it back.
+  Future<void> pauseMusic() async {
+    try {
+      await _musicPlayer?.pause();
+    } catch (_) {}
+  }
+
+  Future<void> resumeMusic() async {
+    if (_profile?.music != true) return;
+    try {
+      await _musicPlayer?.resume();
     } catch (_) {}
   }
 
@@ -171,7 +197,13 @@ class Sound {
     return _wav(out);
   }
 
-  Uint8List _tone(double freq, double dur, {double? endFreq, _Wave wave = _Wave.sine, double vol = 0.3}) {
+  Uint8List _tone(
+    double freq,
+    double dur, {
+    double? endFreq,
+    _Wave wave = _Wave.sine,
+    double vol = 0.3,
+  }) {
     final n = (dur * _rate).round();
     final out = List<double>.filled(n, 0);
     final rnd = math.Random(7);
@@ -210,12 +242,16 @@ Uint8List _musicBytes(String track) {
   final beatHz = battle ? 2.2 : 1.4;
   final beats = (8 * beatHz).round();
   final len = (beats / beatHz * kAudioRate).round();
-  final root = (boss ? 49.0 : (battle ? 55.0 : 65.0)) * math.pow(2, themeIdx / 12).toDouble();
+  final root =
+      (boss ? 49.0 : (battle ? 55.0 : 65.0)) *
+      math.pow(2, themeIdx / 12).toDouble();
   final samples = List<double>.filled(len, 0);
   for (var i = 0; i < len; i++) {
     final t = i / kAudioRate;
     final beat = (t * beatHz).floor();
-    final arp = (boss ? const [0, 3, 6, 9, 6, 3] : const [0, 3, 7, 10, 7, 3])[beat % 6];
+    final arp = (boss
+        ? const [0, 3, 6, 9, 6, 3]
+        : const [0, 3, 7, 10, 7, 3])[beat % 6];
     final freq = root * math.pow(2, arp / 12).toDouble();
     final env = math.exp(-((t * beatHz) % 1) * 4);
     final drone = math.sin(2 * math.pi * root * 0.5 * t) * 0.18;
@@ -234,30 +270,34 @@ Uint8List _musicBytes(String track) {
 }
 
 Uint8List _wavBytes(List<double> samples, int rate) {
-    final data = ByteData(44 + samples.length * 2);
-    void str(int off, String s) {
-      for (var i = 0; i < s.length; i++) {
-        data.setUint8(off + i, s.codeUnitAt(i));
-      }
+  final data = ByteData(44 + samples.length * 2);
+  void str(int off, String s) {
+    for (var i = 0; i < s.length; i++) {
+      data.setUint8(off + i, s.codeUnitAt(i));
     }
+  }
 
-    str(0, 'RIFF');
-    data.setUint32(4, 36 + samples.length * 2, Endian.little);
-    str(8, 'WAVE');
-    str(12, 'fmt ');
-    data.setUint32(16, 16, Endian.little);
-    data.setUint16(20, 1, Endian.little);
-    data.setUint16(22, 1, Endian.little);
-    data.setUint32(24, rate, Endian.little);
-    data.setUint32(28, rate * 2, Endian.little);
-    data.setUint16(32, 2, Endian.little);
-    data.setUint16(34, 16, Endian.little);
-    str(36, 'data');
-    data.setUint32(40, samples.length * 2, Endian.little);
-    for (var i = 0; i < samples.length; i++) {
-      data.setInt16(44 + i * 2, (samples[i].clamp(-1.0, 1.0) * 32767).round(), Endian.little);
-    }
-    return data.buffer.asUint8List();
+  str(0, 'RIFF');
+  data.setUint32(4, 36 + samples.length * 2, Endian.little);
+  str(8, 'WAVE');
+  str(12, 'fmt ');
+  data.setUint32(16, 16, Endian.little);
+  data.setUint16(20, 1, Endian.little);
+  data.setUint16(22, 1, Endian.little);
+  data.setUint32(24, rate, Endian.little);
+  data.setUint32(28, rate * 2, Endian.little);
+  data.setUint16(32, 2, Endian.little);
+  data.setUint16(34, 16, Endian.little);
+  str(36, 'data');
+  data.setUint32(40, samples.length * 2, Endian.little);
+  for (var i = 0; i < samples.length; i++) {
+    data.setInt16(
+      44 + i * 2,
+      (samples[i].clamp(-1.0, 1.0) * 32767).round(),
+      Endian.little,
+    );
+  }
+  return data.buffer.asUint8List();
 }
 
 enum _Wave { sine, square, noise }
