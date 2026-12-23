@@ -42,6 +42,15 @@ void main() {
     expect(atFinale.bossDefeated(0), isFalse);
   });
 
+  test('particle drag is frame-rate independent', () {
+    Particle make() => Particle(x: 0, y: 0, vx: 100, vy: 0, life: 5, color: const Color(0xFFFFFFFF));
+    final at60 = make()..update(1 / 60);
+    final at120 = make()
+      ..update(1 / 120)
+      ..update(1 / 120);
+    expect(at120.vx, closeTo(at60.vx, 0.5));
+  });
+
   test('one doubler charge is used per attempt, not per win', () async {
     SharedPreferences.setMockInitialValues({});
     final p = Profile();
