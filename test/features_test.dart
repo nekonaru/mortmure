@@ -1,14 +1,18 @@
 // Feature tests: boss collection state, reminder planning, frame budget.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mortmure/audio/sound.dart';
+import 'package:mortmure/data/achievements.dart';
 import 'package:mortmure/data/zombies.dart';
 import 'package:mortmure/game/battle_view.dart';
 import 'package:mortmure/game/fx.dart';
 import 'package:mortmure/main.dart';
 import 'package:mortmure/meta/profile.dart';
 import 'package:mortmure/meta/reminders.dart';
+import 'package:mortmure/ui/sheets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -35,6 +39,28 @@ void main() {
     final atFinale = Profile()..bestLevel = 10;
     expect(atFinale.bossDiscovered(0), isTrue);
     expect(atFinale.bossDefeated(0), isFalse);
+  });
+
+  test('unknown achievement indexes are dropped, not clamped', () async {
+    SharedPreferences.setMockInitialValues({
+      // 999 does not exist: clamping would mark the last achievement claimed.
+      'mortmure_save_v1': '{"schema":1,"achievementsClaimed":[0,999]}',
+    });
+    final p = Profile();
+    await p.load();
+    expect(p.achievementsClaimed, [0]);
+    expect(p.achievementClaimed(kAchievements.length - 1), isFalse);
+  });
+
+  test('reset clears progress hints', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Profile();
+    await p.load();
+    p.tutorialDone = true;
+    p.lastSeen = 123;
+    await p.reset();
+    expect(p.tutorialDone, isFalse);
+    expect(p.lastSeen, 0);
   });
 
   test('reminders flag survives a save round trip', () async {
@@ -208,6 +234,36 @@ void main() {
     expect(p.statValue('bosses'), 2);
   });
 
+  testWidgets('the PLAY button never overlaps the current level node', (tester) async {
+    final p = Profile()..introSeen = true;
+    await tester.pumpWidget(MortmureApp(profile: p));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    final play = tester.getRect(find.text('PLAY'));
+    final node = tester.getRect(find.text('1').first);
+    expect(play.overlaps(node), isFalse, reason: 'PLAY $play overlaps node $node');
+    expect(node.right, lessThanOrEqualTo(play.left));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('lore reveals zombies by their own unlock area', (tester) async {
+    // Area 11: GHAST (from 11) is met, TOXIC (from 13) is not, even though
+    // TOXIC sits earlier in the list.
+    final p = Profile()
+      ..introSeen = true
+      ..level = 111
+      ..bestLevel = 111;
+    await tester.pumpWidget(MortmureApp(profile: p));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('LORE'));
+    await tester.pumpAndSettle();
+    expect(find.text('GHAST'), findsOneWidget);
+    expect(find.text('TOXIC'), findsNothing);
+    expect(find.text('???'), findsWidgets);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the trophy shows a badge only when something is claimable', (tester) async {
     const badge = ValueKey('achievementBadge');
     final p = Profile()..introSeen = true;
@@ -272,6 +328,18 @@ void main() {
     expect(canRevive(1, 15), isTrue);
     expect(reviveLabel(1, 15), 'REVIVE - 15 GEMS');
     expect(canRevive(2, 999), isFalse); // no third revive
+  });
+
+  test('the wheel lands the won prize under the pointer', () {
+    final n = Profile.wheelPrizes.length;
+    for (var index = 0; index < n; index++) {
+      final from = index * 0.7; // arbitrary starting rotations
+      final to = wheelTargetAngle(from, index);
+      final mid = (index + 0.5) / n * math.pi * 2;
+      final pointer = (mid + to) % (math.pi * 2);
+      expect(pointer, closeTo(-math.pi / 2 % (math.pi * 2), 1e-9), reason: 'prize $index under the pointer');
+      expect(to - from, greaterThanOrEqualTo(math.pi * 6)); // at least three turns
+    }
   });
 
   test('combo label only shows from a x2 combo up', () {

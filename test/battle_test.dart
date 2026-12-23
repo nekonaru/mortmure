@@ -1,7 +1,11 @@
 // Headless battle simulation tests.
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mortmure/core.dart';
 import 'package:mortmure/data/levels.dart';
+import 'package:mortmure/data/weapons.dart';
 import 'package:mortmure/game/battle.dart';
 import 'package:mortmure/meta/profile.dart';
 
@@ -45,6 +49,85 @@ void main() {
       steps++;
     }
     expect(b.state, 'lost');
+  });
+
+  test('a charging boss never sinks past the wall', () {
+    // A near unbreakable wall keeps the fight going through many charges.
+    final b = makeBattle(10, weaponTrack: 0, wallTrack: 5000, turretTrack: 0);
+    var steps = 0;
+    var bossSawWall = false;
+    while (b.state == 'play' && steps < 60 * 180) {
+      b.update(1 / 60);
+      for (final z in b.zombies) {
+        expect(z.y, lessThanOrEqualTo(b.wallY + 1e-6), reason: 'boss below the wall at step $steps');
+        if (z.isBoss && z.y > b.wallY - z.r) bossSawWall = true;
+      }
+      steps++;
+    }
+    expect(bossSawWall, isTrue); // the scenario actually reached the wall
+  });
+
+  test('returning shots turn around and come back', () {
+    final b = makeBattle(1, weaponTrack: 0, turretTrack: 0);
+    final s = Shot(
+      x: 200,
+      y: b.playerY - 60,
+      vx: 0,
+      vy: -500,
+      dmg: 5,
+      kind: 'boomerang',
+      color: const Color(0xFFFFFFFF),
+      radius: 4,
+      behavior: ShotBehavior.returning,
+      reach: 300,
+      pierce: 1,
+      explodeRadius: 0,
+    );
+    b.shots.add(s);
+    var minY = s.y;
+    for (var i = 0; i < 60 * 5 && !s.dead; i++) {
+      b.update(1 / 60);
+      minY = math.min(minY, s.y);
+    }
+    expect(s.dead, isTrue);
+    // It flew up first, then moved back down toward the player.
+    expect(minY, lessThan(b.playerY - 60));
+    expect(s.y, greaterThan(minY));
+  });
+
+  test('a bomber killed by a nuke does not damage the wall', () {
+    Zombie bomber({required bool nuked}) => Zombie(
+          typeIndex: 8,
+          x: 200,
+          y: 400,
+          hp: 0,
+          maxHp: 10,
+          speed: 0,
+          dps: 0,
+          coin: 0,
+          r: 13,
+          blast: 18,
+        )..nuked = nuked;
+
+    final control = makeBattle(1, weaponTrack: 0, turretTrack: 0);
+    control.zombies.add(bomber(nuked: false));
+    final controlHp = control.wallHp;
+    control.update(1 / 60);
+    expect(control.wallHp, lessThan(controlHp)); // a normal death does blast
+
+    final nuked = makeBattle(1, weaponTrack: 0, turretTrack: 0);
+    nuked.zombies.add(bomber(nuked: true));
+    final nukedHp = nuked.wallHp;
+    nuked.update(1 / 60);
+    expect(nuked.wallHp, nukedHp);
+  });
+
+  test('boss progress reaches 100%', () {
+    final b = makeBattle(10);
+    b.nextSpawn = b.plan.length;
+    b.zombies.clear();
+    b.bossSpawned = true;
+    expect(b.progress, 1.0);
   });
 
   test('a boss level is not done before the boss spawns', () {
