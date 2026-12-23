@@ -37,6 +37,7 @@ class Zombie {
   }) : baseSpeed = speed;
   final int typeIndex;
   double x, y, hp, maxHp, speed, dps, coin, r;
+
   /// Speed before any rage multiplier, so boosts can be capped.
   final double baseSpeed;
   final bool isBoss;
@@ -64,6 +65,8 @@ class Zombie {
   double stun = 0;
   double regenT = 0;
   double fade = 1;
+  // Killed by a nuke: no death blast, or the reward would hurt the wall.
+  bool nuked = false;
 
   bool get isDead => hp <= 0;
 }
@@ -240,9 +243,20 @@ class Battle {
 
   int get totalSpawned => nextSpawn;
   int get totalZombies => plan.length + (spec.boss ? 1 : 0) + hordeSize;
+  // The boss spawns outside the normal schedule, so count it explicitly or
+  // the bar could never pass 94% on a boss level.
   double get progress =>
-      (totalSpawned / math.max(1, totalZombies)).clamp(0.0, 1.0);
-  bool get done => nextSpawn >= plan.length && zombies.isEmpty && (!spec.boss || bossSpawned);
+      ((totalSpawned + (bossSpawned && spec.boss ? 1 : 0)) /
+              math.max(1, totalZombies))
+          .clamp(0.0, 1.0);
+  bool get done =>
+      nextSpawn >= plan.length &&
+      zombies.isEmpty &&
+      (!spec.boss || bossSpawned);
+
+  /// Coin flyers home in on the coin counter at the top right of the HUD.
+  double get coinTargetX => kWidth - 80;
+  double get coinTargetY => 40;
 
   /// A quiet comeback help after a lost try: more damage on the next attempt.
   double get retryBoost =>
@@ -287,7 +301,7 @@ class Battle {
   void _updateStep(double dt) {
     if (state != 'play') {
       stateT += dt;
-      fx.update(dt, 30, 40);
+      fx.update(dt, coinTargetX, coinTargetY);
       return;
     }
     t += dt;
@@ -311,7 +325,7 @@ class Battle {
     _wells(dt);
     _globs(dt);
     _zombies(dt);
-    fx.update(dt, 30, 40);
+    fx.update(dt, coinTargetX, coinTargetY);
 
     shots.removeWhere((s) => s.dead);
     globs.removeWhere((g) => g.t >= g.dur);
@@ -572,7 +586,10 @@ class Battle {
         nuked = true;
         for (var zi = zombies.length - 1; zi >= 0; zi--) {
           final z = zombies[zi];
-          if (!z.isBoss) z.hp -= z.maxHp * 1.5;
+          if (!z.isBoss) {
+            z.hp -= z.maxHp * 1.5;
+            z.nuked = true;
+          }
         }
         fx.pop(kWidth / 2, wallY - 120, 'NUKE!', c, size: 22);
         shake = 14;
@@ -595,34 +612,41 @@ class Battle {
   void _shots(double dt) {
     for (final s in shots) {
       if (s.dead) continue;
-      final stepX = s.vx * dt, stepY = s.vy * dt;
-      s.x += stepX;
-      s.y += stepY;
-      s.dist += math.sqrt(stepX * stepX + stepY * stepY);
       s.age += dt;
-
-      if (s.behavior == ShotBehavior.returning && s.dist > s.reach * 0.6) {
+      // Returning weapons fly out, turn around, then home in on the player.
+      // They can hit the same zombie again on the way back.
+      if (s.behavior == ShotBehavior.returning &&
+          !s.returning &&
+          (s.dist > s.reach * 0.6 || s.y < hz)) {
         s.returning = true;
+        s.hit.clear();
       }
       if (s.returning) {
         final tx = playerX - s.x, ty = (playerY - 20) - s.y;
         final d = math.sqrt(tx * tx + ty * ty);
-        if (d < 14) {
+        final step = math.sqrt(s.vx * s.vx + s.vy * s.vy) * dt;
+        // Safety net: a shot stuck behind the wall still expires.
+        if (d <= math.max(14, step) || s.age > 3) {
           s.dead = true;
           continue;
         }
-        s.x += tx / d * 420 * dt;
-        s.y += ty / d * 420 * dt;
-      }
-      if (s.dist >= s.reach ||
-          s.y < hz - 20 ||
-          s.x < -20 ||
-          s.x > kWidth + 20) {
-        s.dead = true;
-        if (s.explodeRadius > 0) {
-          _explode(s.x, s.y, s.explodeRadius, s.dmg * 0.6, s.color);
+        s.x += tx / d * step;
+        s.y += ty / d * step;
+      } else {
+        final stepX = s.vx * dt, stepY = s.vy * dt;
+        s.x += stepX;
+        s.y += stepY;
+        s.dist += math.sqrt(stepX * stepX + stepY * stepY);
+        if (s.dist >= s.reach ||
+            s.y < hz - 20 ||
+            s.x < -20 ||
+            s.x > kWidth + 20) {
+          s.dead = true;
+          if (s.explodeRadius > 0) {
+            _explode(s.x, s.y, s.explodeRadius, s.dmg * 0.6, s.color);
+          }
+          continue;
         }
-        continue;
       }
 
       // gate hit
@@ -720,8 +744,11 @@ class Battle {
   static const double kCritChance = 0.125; // 1 in 8, as the README promises
 
   /// Damage after armor (clamped to 80%) and an optional critical hit.
-  static double effectiveDamage(double dmg, double armor, {required bool crit}) =>
-      dmg * (1 - armor.clamp(0.0, 0.8)) * (crit ? 2 : 1);
+  static double effectiveDamage(
+    double dmg,
+    double armor, {
+    required bool crit,
+  }) => dmg * (1 - armor.clamp(0.0, 0.8)) * (crit ? 2 : 1);
 
   void _hitZombie(Zombie z, double dmg, Color color) {
     if (z.invulnT > 0) return;
@@ -732,7 +759,14 @@ class Battle {
     z.hitFlash = 0.12;
     z.stun = math.min(0.08, z.stun + 0.03);
     if (crit) {
-      fx.burst(z.x, z.y - z.r, const Color(0xFFFFD60A), n: 5, speed: 130, size: 2.5);
+      fx.burst(
+        z.x,
+        z.y - z.r,
+        const Color(0xFFFFD60A),
+        n: 5,
+        speed: 130,
+        size: 2.5,
+      );
       fx.pop(z.x, z.y - z.r * 2.2, 'CRIT!', const Color(0xFFFFD60A), size: 13);
     }
     if (z.isBoss) {
@@ -797,15 +831,9 @@ class Battle {
     }
     if (rand(0, 1) < 0.3) {
       const words = ['SPLAT!', 'BAM!', 'POW!', 'CRUNCH!', 'WHAM!', 'BONK!'];
-      fx.pop(
-        z.x,
-        z.y - 30,
-        pickOne(words),
-        const Color(0xFFFFFFFF),
-        size: 12,
-      );
+      fx.pop(z.x, z.y - 30, pickOne(words), const Color(0xFFFFFFFF), size: 12);
     }
-    if (z.blast > 0) {
+    if (z.blast > 0 && !z.nuked) {
       wallHp -= z.blast;
       fx.burst(z.x, wallY, const Color(0xFFFF6B35), n: 12, speed: 140);
     }
@@ -962,7 +990,9 @@ class Battle {
           b.speed = math.min(b.baseSpeed * 2, b.speed * 1.35);
           fx.pop(b.x, b.y - 50, 'RAGE!', const Color(0xFFFF4D6D), size: 16);
         case 'charge':
-          b.y += 40;
+          // Never charge past the wall: a boss that sinks below it can
+          // grind the wall forever while every upward shot misses it.
+          b.y = math.min(b.y + 40, wallY - b.r * 0.2);
           fx.pop(b.x, b.y - 50, 'CHARGE!', const Color(0xFFFF6B35), size: 16);
         case 'slam':
           shake = 18;
