@@ -144,7 +144,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     }
   }
 
-  void _play() {
+  void _play({int? level}) {
+    final targetLevel = level ?? p.level;
     p.tutorialDone = true;
     p.save();
     Navigator.of(context)
@@ -152,7 +153,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           MaterialPageRoute<void>(
             builder: (_) => BattleScreen(
               profile: p,
-              level: p.level,
+              level: targetLevel,
               onExit: () => Navigator.of(context).pop(),
             ),
           ),
@@ -337,16 +338,16 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 GestureDetector(
                   onTap: current
                       ? _play
-                      : (locked
-                            ? () => ScaffoldMessenger.of(context).showSnackBar(
+                      : (done
+                            ? () => _play(level: lvl)
+                            : () => ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
                                   content: Text(
                                     'Clear the levels before it first.',
                                   ),
                                   duration: Duration(seconds: 1),
                                 ),
-                              )
-                            : null),
+                              )),
                   child: Container(
                     width: boss ? 64 : 46,
                     height: boss ? 64 : 46,
@@ -375,7 +376,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                           : null,
                     ),
                     child: Center(
-                      child: done
+                      child: done && p.starsFor(lvl) > 0
+                          ? _starsRow(p.starsFor(lvl), boss ? 16 : 13)
+                          : done
                           ? const Icon(Icons.check, color: kGreen, size: 22)
                           : boss
                           ? const Icon(
@@ -430,6 +433,25 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           ),
         );
       },
+    );
+  }
+
+  Widget _starsRow(int stars, double size) {
+    return Semantics(
+      label: '$stars star${stars == 1 ? '' : 's'}',
+      child: ExcludeSemantics(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < 3; i++)
+              Icon(
+                Icons.star_rounded,
+                size: size,
+                color: i < stars ? kGold : Colors.white24,
+              ),
+          ],
+        ),
+      ),
     );
   }
 

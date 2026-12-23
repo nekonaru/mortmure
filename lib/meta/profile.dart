@@ -41,6 +41,8 @@ class Profile extends ChangeNotifier {
   int totalKills = 0;
   int wins = 0;
   List<int> achievementsClaimed = [];
+  /// Best star rating per level (1 to 3), kept across replays.
+  Map<int, int> levelStars = {};
   /// Highest civil day ever seen, so moving the clock back cannot re-open
   /// the daily reward.
   int maxSeenDay = 0;
@@ -93,6 +95,17 @@ class Profile extends ChangeNotifier {
   }
 
   int get achievementsClaimedCount => achievementsClaimed.length;
+
+  // ---------- stars ----------
+  int starsFor(int level) => levelStars[level] ?? 0;
+
+  /// Keeps the best rating for a level and saves it.
+  void recordStars(int level, int stars) {
+    if (stars <= 0 || starsFor(level) >= stars) return;
+    levelStars[level] = stars.clamp(1, 3);
+    save();
+    notifyListeners();
+  }
 
   /// True when at least one achievement is done but not yet claimed,
   /// so the map can show a badge on the trophy.
@@ -348,7 +361,7 @@ class Profile extends ChangeNotifier {
   // ---------- persistence ----------
   /// Current save schema. Bump it when a field changes meaning; older saves
   /// are migrated in [applyJson] (missing fields simply keep defaults).
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
 
   Map<String, Object?> toJson() => {
     'schema': schemaVersion,
@@ -378,6 +391,7 @@ class Profile extends ChangeNotifier {
     'totalKills': totalKills,
     'wins': wins,
     'achievementsClaimed': achievementsClaimed,
+    'levelStars': levelStars.map((k, v) => MapEntry('$k', v)),
     'maxSeenDay': maxSeenDay,
   };
 
@@ -423,6 +437,14 @@ class Profile extends ChangeNotifier {
         .where((i) => i >= 0 && i < kAchievements.length)
         .toSet()
         .toList();
+    // Schema 2: stars are a new field, so an older save simply has none.
+    final nLevelStars = <int, int>{};
+    ((j['levelStars'] as Map?) ?? {}).forEach((k, v) {
+      final level = int.tryParse('$k');
+      if (level == null || level <= 0 || v is! num) return;
+      final stars = v.toInt().clamp(1, 3);
+      nLevelStars[level] = stars;
+    });
     if (nSkin >= kSkins.length || !nOwnedSkins.contains(nSkin)) {
       nSkin = nOwnedSkins.first;
     }
@@ -455,6 +477,7 @@ class Profile extends ChangeNotifier {
     wins = nWins;
     maxSeenDay = nMaxSeenDay;
     achievementsClaimed = nAchievements;
+    levelStars = nLevelStars;
   }
 
   Future<void> load() async {
@@ -516,6 +539,7 @@ class Profile extends ChangeNotifier {
     totalKills = 0;
     wins = 0;
     achievementsClaimed = [];
+    levelStars = {};
     maxSeenDay = 0;
     await _prefs?.remove(_key);
     notifyListeners();

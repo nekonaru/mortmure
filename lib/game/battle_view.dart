@@ -16,6 +16,12 @@ import 'art.dart';
 import 'battle.dart';
 import 'fx.dart';
 
+/// Star rating from remaining wall health: 3 at 75% or more, 2 at 40% or more.
+int starsForWall(double hpFrac) {
+  final frac = hpFrac.isNaN ? 0.0 : hpFrac.clamp(0.0, 1.0);
+  return frac >= 0.75 ? 3 : (frac >= 0.4 ? 2 : 1);
+}
+
 /// HUD label for the live kill combo, or null when there is nothing to show.
 String? comboLabel(int combo) => combo >= 2 ? 'x$combo COMBO' : null;
 
@@ -154,6 +160,10 @@ class _BattleScreenState extends State<BattleScreen>
             _settlement.due(battle.coinsEarned + battle.winBonus),
           );
           widget.profile.winLevel(widget.level, kills: battle.kills);
+          widget.profile.recordStars(
+            widget.level,
+            starsForWall(battle.wallHp / battle.wallMax),
+          );
           var cardAdded = false;
           for (final type in levelSpec(widget.level).typesForCard) {
             if (!widget.profile.seenCards.contains(type)) {
@@ -452,7 +462,7 @@ class _BattleScreenState extends State<BattleScreen>
   Widget _victory(BuildContext context) {
     final total = battle.coinsEarned + battle.winBonus;
     final hp = battle.wallHp / battle.wallMax;
-    final stars = hp >= 0.75 ? 3 : (hp >= 0.4 ? 2 : 1);
+    final stars = starsForWall(hp);
     return _endPanel(
       title: 'WALL HELD!',
       color: const Color(0xFF06D6A0),

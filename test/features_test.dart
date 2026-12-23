@@ -307,6 +307,15 @@ void main() {
     expect(p.statValue('bosses'), 2);
   });
 
+  test('wall health maps to one, two and three stars', () {
+    expect(starsForWall(0), 1);
+    expect(starsForWall(0.39), 1);
+    expect(starsForWall(0.4), 2);
+    expect(starsForWall(0.74), 2);
+    expect(starsForWall(0.75), 3);
+    expect(starsForWall(double.nan), 1);
+  });
+
   testWidgets('the PLAY button never overlaps the current level node', (tester) async {
     final p = Profile()..introSeen = true;
     await tester.pumpWidget(MortmureApp(profile: p));
@@ -316,6 +325,28 @@ void main() {
     final node = tester.getRect(find.text('1').first);
     expect(play.overlaps(node), isFalse, reason: 'PLAY $play overlaps node $node');
     expect(node.right, lessThanOrEqualTo(play.left));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a cleared level can be replayed from the map', (tester) async {
+    final p = Profile()
+      ..introSeen = true
+      ..level = 3
+      ..bestLevel = 3
+      ..recordStars(2, 2);
+    await tester.pumpWidget(MortmureApp(profile: p));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('2 stars'), findsOneWidget);
+
+    // The LV 2 node shows its stars instead of the level number. Tap one of
+    // its star icons: it sits inside the node's replay GestureDetector.
+    await tester.tap(find.byIcon(Icons.star_rounded).first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(CustomPaint), findsWidgets);
+
+    // Dispose the battle screen (its ticker would otherwise keep running).
     await tester.pumpWidget(const SizedBox());
   });
 

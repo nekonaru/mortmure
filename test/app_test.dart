@@ -49,6 +49,38 @@ void main() {
     expect(p.toJson()['schema'], Profile.schemaVersion);
   });
 
+  test('level stars survive a v1 to v2 save round trip', () async {
+    SharedPreferences.setMockInitialValues({
+      'mortmure_save_v1': '{"schema":1,"coins":9,"level":4}',
+    });
+    final p = Profile();
+    await p.load();
+    expect(p.starsFor(3), 0);
+
+    p.recordStars(3, 2);
+    expect(p.starsFor(3), 2);
+    p.recordStars(3, 1);
+    expect(p.starsFor(3), 2); // a weaker replay never erases the best
+    p.recordStars(3, 3);
+    expect(p.starsFor(3), 3);
+
+    final again = Profile();
+    await again.load();
+    expect(again.starsFor(3), 3);
+    expect(again.toJson()['schema'], 2);
+    expect(again.toJson()['levelStars'], {'3': 3});
+  });
+
+  test('invalid star entries are discarded on load', () async {
+    SharedPreferences.setMockInitialValues({
+      'mortmure_save_v1':
+          '{"schema":2,"levelStars":{"0":3,"x":3,"4":"bad","5":99}}',
+    });
+    final p = Profile();
+    await p.load();
+    expect(p.levelStars, {5: 3});
+  });
+
   testWidgets('splash leads to the map screen', (tester) async {
     final p = Profile()..introSeen = true;
     await tester.pumpWidget(MortmureApp(profile: p));
